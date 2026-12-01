@@ -433,7 +433,6 @@ def pushStackFrameDone (self : Stack Prov Layout Extra) (state : State)
   let frame ← match stack.currentFrame? with
     | none => return ⟨stack, state, .error .emptyStack⟩
     | some frame => pure frame
-  -- Return place is made live before querying always-live variables.
   let result := frame.storageLive state hooks.storage 0
   state := result.state
   stack := ⟨stack.frames.pop.push result.frame⟩

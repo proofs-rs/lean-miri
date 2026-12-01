@@ -176,7 +176,6 @@ def tlsOnStackEmpty [PointerProvenance P] (platform : TlsPlatform) (target : Run
     match ← scheduleWindowsFls target queries lastKey remaining callbacks with
     | .Pending => pure .Pending
     | .Ready =>
-      -- FLS state may have changed while clearing/skipping keys.
       let after ← EStateM.get
       match after.stage with
       | .windows last remaining callbacks =>

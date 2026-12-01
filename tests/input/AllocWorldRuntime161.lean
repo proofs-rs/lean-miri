@@ -486,7 +486,6 @@ private def runSelected (path : String) : IO Unit := do
   | .error (.resourceExhaustion _) => pure ()
   | .error _ => throw (IO.userError "fresh reservation returned an unexpected machine error")
   | .ok _ => throw (IO.userError "zero source AllocId unexpectedly reserved")
-  -- MachineHooks.run retains the exhausted supply marker on failure.
   check failedState.machine.memory.sourceAllocIdExhausted
     "failed fresh reservation did not retain the source exhaustion state"
   IO.println s!"source157 live reservations PASS: opaque={world.rawPool.filter (·.status == .opaque) |>.size}, fn-hit/miss, vtable-hit/miss, byte-hit/miss, synthetic-opaque-demand=Unsupported, fresh={world.nextSourceAllocId}, exhausted-state=retained"

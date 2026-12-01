@@ -48,7 +48,6 @@ def validateMode (leaves : Leaves Os R P H D O Aff B Host C) : M Os R P H D O Af
   let _ ← match EvalBackendMachine.handler machine with
     | .ok selected => pure selected | .error error => throw error
   let native := !(leaves.nativeLibraryPaths machine.user.payload.payload.user.host).isEmpty
-  -- bin/miri.rs rejects strict provenance with native libraries as well.
   if native && machine.user.addresses.provenanceMode == .strict then
     throw (.invalidProgram "native libraries are incompatible with strict provenance")
   unless machine.user.addresses.addressMode == AddressSpaceMode.fromFlags native do

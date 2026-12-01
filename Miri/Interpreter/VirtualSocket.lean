@@ -97,7 +97,6 @@ def asSocket (value : State) : Bool := value.kind == .socketpair
 def readiness (h : Hooks S F E) (socket : F) : M S Files.Readiness := do
   let value ← h.get socket
   let ready : Files.Readiness := { readable := value.readbuf.all (·.bytes.isEmpty == false) }
-  -- Option.all is true for the writing end with no read buffer, as source.
   match ← h.readiness.upgrade (← peer value) with
   | none => return { ready with readable := true, writable := true, readClosed := true, writeClosed := true, error := value.peerLostData }
   | some other =>

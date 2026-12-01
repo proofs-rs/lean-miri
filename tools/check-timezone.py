@@ -50,7 +50,6 @@ def main():
     env['MIRI_SYSROOT'] = str(sysroot)
     env['ELAN_HOME'] = str(Path(env.get('ELAN_HOME', ROOT / '.elan')).resolve())
     env['LEAN_NUM_THREADS'] = '1'
-    # Deliberately disagree with UTC fallback: the guest must unset/change TZ.
     env['TZ'] = 'Pacific/Honolulu'
     env['LEAN_MIRI_PREPARED_ALLOC_ID_WORLD'] = '1'
     env['LEAN_MIRI_RUN_PREPARED_MIRI'] = '0'
@@ -73,15 +72,8 @@ def main():
     for name, command in commands:
         with (output / f'{name}.log').open('x') as log:
             if name == 'connected':
-                # A real Linux poll object lives across the complete source run.
-                # Capture a bounded sequence of actual empty nonblocking polls.
-                # The interpreter checks and consumes one observation per call;
-                # registration/blocking/unobserved demands remain Unsupported.
-                # This is a finite trace, not a general host poll implementation.
                 with select.epoll() as poll:
                     env['LEAN_MIRI_TIMEZONE_POLL_FD'] = str(poll.fileno())
-                    # Preserve the source request order: new poll, monotonic
-                    # initialization, then the nonblocking poll observations.
                     monotonic = time.monotonic_ns()
                     env['LEAN_MIRI_TIMEZONE_MONOTONIC_NANOS'] = str(monotonic)
                     observations = 512

@@ -297,9 +297,6 @@ fn candidate<'tcx>(
     used: bool,
 ) -> Result<Option<CandidateFact>, String> {
     let attrs = tcx.codegen_fn_attrs(def);
-    // foreign_items.rs::lookup_exported_symbol performs this exact gate
-    // before Instance::mono and tcx.symbol_name. Do not query non-candidates:
-    // they may be generic/unreachable and are not semantically inspected.
     let explicit_symbol = attrs.symbol_name.is_some()
         || attrs.flags.contains(F::RUSTC_STD_INTERNAL_SYMBOL);
     if !explicit_symbol {
@@ -547,7 +544,6 @@ pub(super) fn discover<'tcx>(
         .crate_types()
         .contains(&rustc_structures::CrateType::Executable)
     {
-        // Executable exported-symbol traversal is not a query in library scope.
         return Ok(Facts { executable: None });
     }
     let mut records = Vec::new();
@@ -587,8 +583,6 @@ pub(super) fn discover<'tcx>(
         for &(symbol, export_info) in tcx.exported_non_generic_symbols(crate_num) {
             if let ExportedSymbol::NonGeneric(def) = symbol {
                 if !tcx.is_foreign_item(def) {
-                    // The source helper passes `used`, but lookup ignores it.
-                    // Preserve it for schema transparency and future consumers.
                     if let Some(entry) = candidate(
                         tcx,
                         context,

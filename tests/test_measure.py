@@ -45,7 +45,6 @@ class MeasureTests(unittest.TestCase):
             runner.chmod(0o700)
             inp = root / 'input.json'
             inp.write_text('{}')
-            # Follow the test process affinity; do not assume CPU2 is available.
             cpu = min(os.sched_getaffinity(0))
             env = os.environ.copy()
             env.pop('LEAN_PATH', None)

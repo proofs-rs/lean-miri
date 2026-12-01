@@ -29,9 +29,6 @@ pub(super) fn context<'tcx>(
             if fresh {
                 let call_site = outer.expn_data().call_site;
                 assert_ne!(ctxt, call_site.ctxt(), "rustc expansion call site has its own syntax context");
-                // The declaration field is private in the pinned rustc API.
-                // Stopping at the immediate call-site context exposes exactly
-                // this expansion's flag, independently of any function body.
                 let probe = call_site.with_ctxt(ctxt);
                 let collapsed = rustc_span::hygiene::walk_chain_collapsed(probe, call_site);
                 let collapse_debuginfo = if collapsed == call_site {

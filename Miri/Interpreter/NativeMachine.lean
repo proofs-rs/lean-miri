@@ -280,7 +280,6 @@ def call [DecidableEq K] (host : Host K U C Code) (access : ValidityMachine.Acce
     unless tracing do
       for prov in allocation.provenanceMap.provenances do PointerMachine.exposeProvenance pointers prov
     if allocation.mutability == .Mut then
-      -- Source takes the mutable borrow even when tracing skips invalidation.
       let mutableAllocation ← raw access id true
       unless tracing do processSnapshot access id mutableAllocation none
       host.exposePhysical id true

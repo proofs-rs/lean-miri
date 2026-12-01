@@ -58,8 +58,6 @@ pub(super) fn collect<'tcx>(tcx: TyCtxt<'tcx>, context: &ExportContext<'tcx>) ->
     }
     for &ty in context.type_ids.keys() {
         if matches!(ty.kind(), ty::FnPtr(..)) && ty.fn_sig(tcx).skip_binder().abi() != rustc_abi::ExternAbi::LlvmIntrinsic {
-            // Metadata signatures can still refer to enclosing binders. Such
-            // types cannot be query operands in normalized concrete MIR.
             if ty.has_escaping_bound_vars() {
                 excluded_pointers.push(ExcludedPointer {
                     type_id: context.type_ids[&ty], reason: "escaping_bound_variables",
@@ -70,8 +68,6 @@ pub(super) fn collect<'tcx>(tcx: TyCtxt<'tcx>, context: &ExportContext<'tcx>) ->
             pointers.push((ty, empty));
         }
     }
-    // Vararg requests come from actual monomorphized call operands. The oracle
-    // neither creates candidate combinations nor extends the production graph.
     for key in context.bodies.keys() {
         let template = if let Some(promoted) = key.promoted {
             &tcx.promoted_mir(key.instance.def_id())[promoted]

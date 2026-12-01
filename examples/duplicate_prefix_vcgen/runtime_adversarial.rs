@@ -5,8 +5,6 @@ mod duplicate_prefix;
 
 #[inline(never)]
 fn outer(shared: &[u8], raw: *mut [u8], count: usize) -> bool {
-    // This unsafe caller bypasses the borrow checker and creates a competing
-    // mutable slice while the function argument still protects the shared one.
     let mutable = unsafe { &mut *raw };
     let succeeded = duplicate_prefix::duplicate_prefix(mutable, count);
     succeeded && shared.len() == 2

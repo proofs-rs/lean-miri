@@ -68,7 +68,6 @@ def frame (roots : Roots) (frame : Frame Provenance LocalLayout MachineHooks.Fra
   let mut roots ← roots.runtimePlace frame.returnPlace
   for entry in frame.locals do
     if let .live value := entry.value then roots ← roots.operand value
-  -- Source does not separately visit va_list or track_caller diagnostic spans.
   if let some catchData := frame.extra.catchUnwind then
     roots := roots.pointer catchData.catchFn
     roots ← roots.immediate catchData.data.imm
@@ -155,8 +154,6 @@ def run [DecidableEq K] (h : Hooks K User) : M K User Unit := do
   roots ← lift (roots.stack state.stack)
   roots ← lift (h.visitUser state roots)
   if state.machine.borrowTracker.isSome then
-    -- Commit each allocation's pruning before checking its explicit invariant
-    -- outcome; a representation failure preserves the already-mutated prefix.
     for (id,_) in state.machine.memory.live do
       let machine := (← get).machine
       let some entry := machine.memory.live[id]? |
@@ -166,7 +163,6 @@ def run [DecidableEq K] (h : Hooks K User) : M K User Unit := do
   let live := fun id => roots.allocations.contains id || machine.memory.isAllocLive id
   let allocationSpans := machine.allocationSpans.filter (fun entry => live entry.1)
   let user := h.setSymbolicAlignment ((h.symbolicAlignment machine.user).filter (fun entry => live entry.1)) machine.user
-  -- Only base_addr is collected: inverse/exposed indexes are pruned by free.
   let addresses := h.addresses user
   let user := h.setAddresses { addresses with baseAddr := addresses.baseAddr.filter (fun entry => live entry.allocId) } user
   let borrowTracker := machine.borrowTracker.map fun borrow => { borrow with global :=

@@ -101,8 +101,6 @@ def run_case(case, args, env, output):
         if export_code != (2 if case.fail else 0):
             status = 'export_failed'
         record['reference_status'] = status
-        # Run the current interpreter even when the reference profile differs.
-        # Both failures and observations remain visible; neither becomes a pass.
         started = time.monotonic()
         run_id = uuid.uuid4().hex
         control_path = directory / f'runner-control-{run_id}.jsonl'
@@ -122,8 +120,6 @@ def run_case(case, args, env, output):
                           args.memory_limit, pass_fds=(descriptor,))
             record['lean_exit'] = code
             record['lean_seconds'] = time.monotonic() - started
-            # Complete-looking control data never overrides a failed process,
-            # timeout or memory guard. Guest streams are not protocol inputs.
             if code != 0:
                 lean_status = 'lean_' + code if isinstance(code, str) else 'lean_process_failed'
             else:
@@ -145,8 +141,6 @@ def run_case(case, args, env, output):
                 lean_status = 'lean_profile_mismatch'
         record['lean_status'] = lean_status
         record['status'] = lean_status if status == 'ready' else status
-    # Full exports are often large. Retain hashes, reference, logs and outcomes;
-    # --keep-inputs explicitly retains exported bytes for debugging/replay.
     for temporary in directory.glob('input.json.tmp-*'):
         temporary.unlink()
     if snapshot.is_file() and 'snapshot_sha256' in record and sha256(snapshot) != record['snapshot_sha256']:
@@ -272,7 +266,6 @@ def main():
                MIRI_SYSROOT=str(args.sysroot.resolve()), ELAN_HOME=str(ROOT / '.elan'),
                LEAN_MIRI_PREPARED_ALLOC_ID_WORLD='1', LEAN_MIRI_RUN_PREPARED_MIRI='1',
                LEAN_NUM_THREADS='1')
-    # No ambient reference args may silently change test conditions.
     for key in list(env):
         if key.startswith('LEAN_MIRI_REFERENCE_'):
             del env[key]

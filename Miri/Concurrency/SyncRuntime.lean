@@ -160,7 +160,6 @@ def runUnblockCallback (h : Hooks S R V D) (obligation : UnblockCallbackObligati
   if (← h.threads).activeThread != obligation.target then
     throw (.invalidProgram "unblock callback target is not the active thread")
   runCallback h obligation.callbackToken obligation.kind
-  -- Restore only after callback and source capture drops succeed.
   h.putThreads (ThreadManager.restoreAfterCallback (← h.threads) obligation)
 private def unblock (h : Hooks S R V D) (thread : ThreadId) (reason : BlockReason) : M S Unit := do
   match (← h.threads).unblockThread thread reason with
@@ -257,7 +256,6 @@ def reacquireMutex (h : Hooks S R V D) (ref : R) (value : V) (dest : D) : M S Un
 def condvarWait (h : Hooks S R V D) (ref mutex : R) (deadline : Option ThreadDeadline)
     (success timeout : V) (dest : D) : M S Unit := do
   let unlocked ← mutexUnlock h mutex
-  -- Source validates old lock count only after unlock and its wake callbacks.
   match unlocked with
   | .returnedNone => throw (h.error .condvarWaitMutexNotLocked)
   | .returnedSome count =>
@@ -305,7 +303,6 @@ private def semaphoreDecrementLegacy (budget : Nat) (h : Hooks S R V D) (ref : R
   | budget + 1 =>
     let state ← h.semaphore ref
     if state.value != 0 then
-      -- Immediate callback is source-owned on the call stack, not in the arena.
       let unused := 0
       let transition := state.decrement (← h.global) (← h.threads)
         deadline unused unused h.handler h.communicate

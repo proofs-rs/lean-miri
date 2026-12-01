@@ -50,7 +50,6 @@ def main():
         assert 'returned=42' in lines and 'overflow=panic' in lines, lean.stdout
         for argument, expected in [(41,'returned=42'), (4294967295,'overflow=panic')]:
             wrapper = tmp/f'case_{argument}.rs'
-            # Both export and reference compile the same original Rust source.
             wrapper.write_text(f'#[path = {json.dumps(str(source))}] mod fixture;\nfn main() {{ let value = std::hint::black_box({argument}u32); println!("{{}}", fixture::add_one(value)); }}\n')
             reference = subprocess.run([str(MIRI),'--sysroot',str(SYSROOT),'--edition=2021','-C','overflow-checks=on','-Zmiri-tree-borrows','-Zmiri-seed=0',str(wrapper)],cwd=ROOT,env=env,text=True,capture_output=True,timeout=60)
             if argument == 41:

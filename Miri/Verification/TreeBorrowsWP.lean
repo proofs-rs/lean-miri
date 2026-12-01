@@ -13,7 +13,6 @@ namespace Miri.Verification.TreeBorrowsWP
 
 open Miri.ABI Miri.DataStructures Miri.Interpreter Miri.Memory Miri.TreeBorrows Std.WP
 
--- The resumable machine actions used by the concrete interpreter.
 attribute [spec] TypedRetag.newPermission TypedRetag.reborrow TypedRetag.retagPlace
 attribute [spec] TypedRetag.retagPtrValue TypedRetag.protectPlace
 attribute [spec] TypedRetag.protectInPlaceFunctionArgument TypedRetag.machineRetagPtrValue

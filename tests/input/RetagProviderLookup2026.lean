@@ -33,8 +33,6 @@ def main (args : List String) : IO Unit := do
     #[⟨count,false⟩,⟨0,false⟩,⟨0,true⟩]]
   for rows in controls do
     let document := {program.input with queries := {program.input.queries with retag := rows}}
-    -- Preparation must succeed even for malformed tables; errors belong to
-    -- the source attribute operation, including when another frame is queried.
     let prepared ← must (CompilerProviders.prepare {program with input := document})
     for id in #[0, count - 1, count, count + 1] do
       check (CompilerRetagOptions.rustcNoWritable prepared id ==

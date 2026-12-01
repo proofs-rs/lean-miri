@@ -8,7 +8,7 @@ from pathlib import Path
 from typing import Any
 import zlib
 
-try:  # Support package imports and direct scripts under tools/.
+try:
     from .shared_json_pools import SHARED_POOLS, expand_document
     from .coroutine_json import validate_catalog
 except ImportError:

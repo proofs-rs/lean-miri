@@ -172,8 +172,6 @@ def prepareBufferedAtomicRead {Value : Type} (state : AtomicState Value)
     AtomicTransition Value (BufferedAtomicReadPlan Value) := Id.run do
   let accessRange := accessRangeOfAllocRange range
   let mut working := state
-  -- Source sc_read is inside Some(alloc_buffers), but precedes its
-  -- get_store_buffer lookup even when that lookup falls back to memory.
   if state.global.raceDetecting && state.global.weakMemory && state.weakMemoryAllocation.isSome && ordering == AtomicReadOrd.SeqCst then
     match applyScRead working threads with
     | .error error => return failure working error

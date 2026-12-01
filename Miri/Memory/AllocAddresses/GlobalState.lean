@@ -240,9 +240,6 @@ def addrFromAllocId (state : GlobalAddressState) (id : AllocId)
     return ⟨state, .ok (.ready address)⟩
   let some info := info?
     | return ⟨state, .error (.missingAllocationInfo id)⟩
-  /- The source `addr_from_alloc_id` requires `memory_kind` in its outer
-  uncached branch before calling `addr_from_alloc_id_uncached`. That branch
-  also applies to `TypeId`, whose resulting address is always zero. -/
   let some memoryKind := info.memoryKind
     | return ⟨state, .error (.missingMemoryKind id)⟩
   if info.kind == .dead || !info.live then

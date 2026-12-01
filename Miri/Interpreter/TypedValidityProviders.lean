@@ -95,8 +95,6 @@ def visitor [DecidableEq K] (prepared : CompilerFactAdapters.Prepared)
     projectBox := CompilerExecutionProviders.projectBox prepared.context runtime base.projection
     ptrToPlace := PointerPlaceMachine.fromImmediate access pointer }
   let base := ValidityMachine.visitor base access allocation compiler retag retagFuel
-  -- The final pointer/retag callbacks sample choice and ghost state at the event,
-  -- so no stale choice/projection or duplicated scoped state is captured.
   {base with
     ptrToPlace := PointerPlaceMachine.fromImmediate access pointer
     retagPointer := fun choice value ty =>

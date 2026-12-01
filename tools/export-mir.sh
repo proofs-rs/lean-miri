@@ -5,7 +5,6 @@ if ! command -v lake >/dev/null 2>&1; then
   echo 'lake is not on PATH; run tools/setup-lean.sh and add .elan/bin to PATH (docs/development.md)' >&2
   exit 127
 fi
-# elan picks the toolchain from the caller's directory; --dir does not change it.
 export ELAN_TOOLCHAIN="$(tr -d '\r\n' < "$root/lean-toolchain")"
 log_dir="${EXPORTER_BUILD_LOG_DIR:-$root/scratch/logs}"
 mkdir -p "$log_dir"

@@ -43,8 +43,6 @@ def main : IO Unit := do
     issued with live := Std.ExtTreeMap.ofArray #[(id, LocalAllocation.mk (.stack) (allocation))] }
   let pointer := Pointer.new (some provenance) (sz 1)
   for sized in [true, false] do
-    -- Unsized layouts carry no static extent: the two-byte range must come
-    -- from the dynamic resolver, rather than accidentally matching size.
     let layout : MemoryOperandLayout := ⟨if sized then sz 2 else Size.ZERO,
       Align.ONE, .Memory (sized := sized), none⟩
     let place : MemoryOperandPlace CtfeProvenance := ⟨⟨pointer,.none,none⟩,layout⟩

@@ -85,8 +85,6 @@ def check_case(args, output, env, elan, sysroot, fixed):
                     if mode and not fixed else 'trait_upcast_result=exit_zero; leak_check=true')
         if expected not in text:
             raise SystemExit(f'missing exact terminal classification in {log_path}')
-    # The QA expectation must not silently accept either the wrong terminal or
-    # Unsupported under the normal success-only invocation.
     negative_mode = '--expect-no-math-host' if fixed else '--without-math-host'
     negative = subprocess.run([str(elan / 'bin/lake'), 'env', 'lean', '--run',
                                'tests/connected/203-upcast-a-prefix.lean', str(output), negative_mode],

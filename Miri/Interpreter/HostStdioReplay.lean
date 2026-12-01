@@ -112,8 +112,6 @@ def perform (access : Access S) (entries : Option (Array Entry)) (request : Requ
   match entries with
   | none => legacy
   | some entries => fun state =>
-    -- Enabled attempts are installed exactly once on a fresh initial state.
-    -- Missing state here can be a lost cursor/latch, never permission to reset.
     match access.get state with
     | none => .error (.invalidProgram "stdio replay state is missing")
         (access.put state (some {entries, fault := some "stdio replay state is missing"}))

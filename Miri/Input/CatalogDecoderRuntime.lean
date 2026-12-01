@@ -2,8 +2,6 @@ import Miri.Input.Model.Catalogs
 import Miri.Input.JsonReader
 import Miri.Input.GenericArgsCodec
 
-/- Runtime query payloads contain no layout-dependent constants, so their
-forward parsers construct the final typed records directly. -/
 namespace Miri.Input.CatalogDecoder
 open JsonReader Catalog
 

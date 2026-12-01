@@ -41,7 +41,6 @@ impl Callbacks for RuntimeAbiProbe {
             .fn_abi_of_instance(runtime.as_query_input((instance, extra)))
             .expect("the concrete coroutine return ABI must exist during runtime Codegen");
         assert!(matches!(direct.ret.layout.ty.kind(), ty::Coroutine(..)));
-        // Miri's direct-call path uses the no-deduced-attributes variant.
         let interpreter = tcx
             .fn_abi_of_instance_no_deduced_attrs(runtime.as_query_input((instance, extra)))
             .expect("the exact pinned Miri runtime ABI query must succeed");

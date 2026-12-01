@@ -17,7 +17,6 @@ run_cmd liftTermElabM do
     let declaration ← getConstInfo row
     forallTelescope declaration.type fun arguments _ => do
       let transfer := mkAppN (mkConst row (declaration.levelParams.map Level.param)) arguments
-      -- Reduce the projection and any alias that shares an identical row.
       let pre ← whnf (← mkAppM ``GeneratedBodyVC.ReducedNode.pre #[transfer])
       for name in expected do
         unless (pre.find? (·.isConstOf name)).isSome do

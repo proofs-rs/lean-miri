@@ -30,7 +30,6 @@ private def initial : State := {
 private def action (entries : Array Entry) (r : Request := request) : EStateM StepError State Response :=
   perform access (some entries) r (throw (.unsupported "legacy stdio"))
 
--- This equality includes any legacy error and its partially mutated state.
 private theorem disabled_exact (legacy : EStateM StepError State Response) :
     perform access none request legacy = legacy := perform_disabled ..
 
@@ -48,8 +47,6 @@ def main : IO Unit := do
   let rawError : Error := ⟨.Interrupted, some 4⟩
   check (rawError.toHost.raw == some 4 && rawError.toHost.kind == .Interrupted)
     "host errno was dropped or inferred from ErrorKind"
-  -- Short/zero writes, Interrupted and other errors are observations, not
-  -- implicit success/retry. The source write_all loop owns retry semantics.
   for response in #[Response.write (.ok 0), .write (.ok 2), .write (.ok 3),
       .write (.error ⟨.Interrupted, some 4⟩), .write (.error ⟨.BrokenPipe, some 32⟩)] do
     let (after, result) := consume request {entries := #[row response]}
@@ -83,8 +80,6 @@ def main : IO Unit := do
       (some {entries := #[row (.write (.ok 2))], cursor := 1}) ==
     .rejected "stdio attempt changed the committed transcript") "replaced complete journal certified"
 
-  -- A failing destructor really replaces StepError in withDrop. The separate
-  -- latch must survive, and its second request must not replace the first.
   let cleanup : EStateM StepError State Unit := do
     modify fun s => {s with cleanupCount := s.cleanupCount + 1}
     try
@@ -98,8 +93,6 @@ def main : IO Unit := do
       after.cleanupCount == 1 && !complete replay) "cleanup overwrote first request"
   | _ => throw (IO.userError "cleanup replacement control did not run")
 
-  -- Both attempts begin from the identical supplied prefix/seed. Host replay
-  -- neither consumes a semantic choice nor advances diagnostic RNG state.
   let choicePrefix : EStateM StepError State Nat := do
     let _ ← ExecutionChoices.index choices .scheduler 3
     ExecutionChoices.index choices .scheduler 7
@@ -118,8 +111,6 @@ def main : IO Unit := do
       (action #[row (.write (.ok 2))]).run after
     | throw (IO.userError "in-attempt transcript replacement accepted")
   check ((poisoned.replay.map (·.fault.isSome)).getD false) "changed transcript not poisoned"
-  -- Exact same request twice with the slot lost between occurrences must not
-  -- consume entry zero twice and certify two writes with one host observation.
   match (action #[row (.write (.ok 3))]).run {after with replay := none} with
   | .error (.invalidProgram _) lost =>
     check ((lost.replay.map (·.fault.isSome)).getD false) "lost cursor was reinitialized"

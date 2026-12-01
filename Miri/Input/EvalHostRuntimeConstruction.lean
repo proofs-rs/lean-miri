@@ -203,9 +203,6 @@ def envVars [DecidableEq MiriMemoryKind]
     match scalar.toPointer access.runtime.base with
     | .ok pointer => pure pointer
     | .error error => throw (ScalarOps.scalarError error)
-  -- EnvVars.Hooks.writePointer follows the source helper order
-  -- `(value, destination)`: initUnix writes the environment block into the
-  -- `environ` cell, and allocEnvironmentBlock writes each value into its slot.
   let writePointer := fun (value pointer : Pointer (Option Provenance)) => do
     let scalar ← match Scalar.fromMaybePointer access.runtime.base value with
       | .ok scalar => pure scalar

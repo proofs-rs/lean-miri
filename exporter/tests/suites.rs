@@ -6,8 +6,6 @@ fn run(program: &str, args: &[&str]) {
     let root = exporter.parent().unwrap();
     let mut command = Command::new(program);
     command.args(args).current_dir(exporter);
-    // Cargo supplies the executable for the selected profile/target directory.
-    // Never build recursively from a fixture running under cargo test.
     command.env("EXPORTER_BIN", env!("CARGO_BIN_EXE_lean-miri-mir-exporter"));
     for (name, default) in [
         ("RUSTUP_HOME", root.join(".rustup")),

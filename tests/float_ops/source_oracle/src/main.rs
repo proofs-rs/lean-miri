@@ -25,7 +25,6 @@ fn run<F>() where F: Float + FloatConvert<Half> + FloatConvert<Single> + FloatCo
     for &l in &values {
         for &r in &values {
             for value in [(l+r).value, (l-r).value, (l*r).value, (l/r).value, (l%r).value] {
-                // MIR adjust_nan with nondeterminism disabled returns F::NAN.
                 println!("{}", if value.is_nan() { F::NAN } else { value }.to_bits());
             }
             for value in [l==r, l!=r, l<r, l<=r, l>r, l>=r] { println!("{}", value as u8); }

@@ -364,8 +364,6 @@ def install_sources(output, targets):
         for parent in parents:
             visit(parent)
 
-    # Load the pinned sources touched by the migration, including changes
-    # outside the selected compilation closure.
     patch_modules = re.findall(
         rf"^--- a/{re.escape(ARCHIVE_DIR)}/([A-Za-z0-9_]+)\.lean$", PATCH.read_text(), re.MULTILINE
     )
@@ -376,7 +374,6 @@ def install_sources(output, targets):
         cwd=output,
         check=True,
     )
-    # Imports can change when a proof needs a supporting tactic.
     for name in tuple(dependencies):
         data = (source / f"{name}.lean").read_bytes()
         dependencies[name] = {item.decode() for item in IMPORTS.findall(data)}

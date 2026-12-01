@@ -108,8 +108,6 @@ private def restoreMain (h : Hooks U C O X F A Aff P) (token : Nat) (view : Main
 private def mainQuery (h : Hooks U C O X F A Aff P) (token : Nat) (action : M U B) :
     MainThreadM Provenance BorrowTree (State U) StepError B := fun view =>
   let state := restoreMain h token view
-  -- These are the source closure's local stages, owned by this view; compiler
-  -- queries do not choose or reconstruct callback progress.
   let finish (state : State U) :=
     mainView h ⟨token,view.stage,view.constructors.stage,view.constructors.execution.stage⟩ state
   match action state with

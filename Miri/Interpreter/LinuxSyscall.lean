@@ -93,7 +93,6 @@ def syscallCore (h : SyscallHooks S D MD Ptr B I F) (name : String) (abi : FnAbi
     let pointer ← h.readPointer (← arg args 0)
     let length ← h.readUsize (← arg args 1)
     let _ ← h.readI32 (← arg args 2)
-    -- Source reads, but does not reject, the flags on this syscall path.
     RandomMemory.generate h.random pointer length
     h.writeTargetUsize length dest
   else if op == futex then
@@ -138,7 +137,6 @@ def prctlCore (h : PrctlHooks S D MD Ptr B I) (name : String) (abi : FnAbi TyId)
     let result ← UnixThread.getName threadHooks thread name length false
     unless result == .ok do throw (.invalidProgram "PR_GET_NAME source ThreadNameResult assertion")
   else throw (.unsupported s!"unsupported prctl operation {op}")
-  -- Source writes Scalar::from_u32(0), rather than a destination-sized integer.
   let zero ← match Scalar.fromUInt (BitVec.ofNat 128 0) (Size.ofBytes 4) with
     | .ok zero => pure zero
     | .error error => throw (ScalarOps.scalarError error)

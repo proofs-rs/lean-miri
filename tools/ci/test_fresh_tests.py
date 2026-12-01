@@ -21,7 +21,6 @@ class FreshTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as temporary:
             output = Path(temporary) / 'input.json'
             output.write_bytes(b'{}')
-            # FNV-1a identity of these exact two bytes.
             fingerprint = 0xcbf29ce484222325
             for byte in b'{}':
                 fingerprint = ((fingerprint ^ byte) * 0x100000001b3) & ((1 << 64) - 1)

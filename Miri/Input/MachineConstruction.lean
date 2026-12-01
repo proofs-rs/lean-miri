@@ -31,8 +31,6 @@ def createWithCulongLayout (h : HostRuntime.Hooks S Poll Instant System Native P
     (types : RuntimeArrayTypes.World) (choices : ExecutionChoices.Tape) :
     EStateM StepError S (EvalWorld.State Os R P H D O CpuAffinity.Mask B
       (Host Poll Instant System H D O Native Profiler)) := do
-  -- The source checks this limit and computes affinity after profiler creation,
-  -- but before eager host poll construction. Query facts are actual target data.
   let initialAffinity := fun () => do
     if (target.os == "linux" || target.os == "freebsd" || target.os == "android") && !target.noCore then
       let bytes ← lift (cUlongBytes () |>.mapError fun reason =>
@@ -55,7 +53,6 @@ def createWithCulongLayout (h : HostRuntime.Hooks S Poll Instant System Native P
     let affinity ← initialAffinity ()
     let config := {config with affinity, muteOutput := hostConfig.muteOutput, hostUsizeBits := hostConfig.hostUsizeBits}
     let state ← lift (InitialMachine.create (H := H) (D := D) config memory types choices host)
-    -- Use the actual source-created owning descriptor table (no shadow copy).
     let world := state.machine.user.user.payload.payload
     let runtime := {world.runtime with descriptors,ownership}
     return {state with machine := {state.machine with user := {state.machine.user with user :=

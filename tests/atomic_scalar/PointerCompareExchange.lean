@@ -37,7 +37,6 @@ private def check (layout : TargetDataLayout) (weakMemory : Bool) (address expec
   let range : AllocRange := ⟨Size.ZERO, bytes n⟩
   let old ← if oldPointer then pure (pointer layout address id1)
     else unwrap "old integer representation" (Scalar.fromUInt (BitVec.ofNat 128 address) (bytes n))
-  -- Equality ignores both allocation identity and borrow tag; storage does not.
   let expected ← if expectedStyle == 1 then
       pure (Scalar.fromPointer layout ⟨bytes expectedAddress, .concrete id1 ⟨2, by decide⟩⟩)
     else if expectedStyle == 2 then pure (pointer layout expectedAddress id2)
@@ -145,8 +144,6 @@ private def relativePointerRejected : IO Unit := do
   require "relative comparison wrote" (!result.requiredHooks.contains .interpreterBeforeMemoryWrite)
   require "relative comparison changed memory" ((← unwrap "relative read" (result.state.memory.readScalar layout range true)) == old)
 
--- Source-expression differential driver supplies the expected success booleans;
--- the assertions above additionally check actual allocation/provenance and errors.
 def main : IO Unit := do
   for width in [PointerWidth.w32, PointerWidth.w64] do
     for endian in [Endian.little, Endian.big] do

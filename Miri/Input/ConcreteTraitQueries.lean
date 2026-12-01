@@ -183,7 +183,6 @@ where
     let node ← typeNode runtime self
     if declaration.role == .sized then return ← isSized runtime self
     if declaration.role == .metaSized then return ← isMetaSized runtime self
-    -- Coroutine movability overrides structural Unpin, including !Unpin captures.
     if declaration.role == .unpin then
       if let .coroutine .. := node.shape then
         let some source := node.sourceLayout.coroutine | throw "coroutine source constituents are absent"

@@ -12,7 +12,6 @@ SPEC.loader.exec_module(MODULE)
 
 class ConsumptionTests(unittest.TestCase):
     def setUp(self):
-        # Synthetic parser controls only; never a genuine nonidentity witness.
         self.document = {
             'producer': {'rustc_commit': 'unit-test'},
             'types': [{'source_layout': {'normalized_type': 0}}],

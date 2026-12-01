@@ -27,13 +27,11 @@ private def cx : ProjectionCx AllocId where
 private def base (count : UInt64) (stride : UInt64 := 4) : OpTy AllocId :=
   ⟨.immediate .uninit, layout count stride⟩
 
--- Bounds failure precedes stride overflow and the missing field query.
 example : outcome (projectIndex cx (base 2 18446744073709551615) 2) =
     some (.bounds 2 2) := by decide
 example : outcome (projectIndex cx (base 3 18446744073709551615) 2) =
     some .pointerArithOverflow := by decide
 example : outcome (projectIndex cx (base 3) 1) = some (.obligation "field") := by decide
--- Minimum length check precedes the invalid from-end offset invariant.
 example : outcome (projectConstantIndex cx (base 2) 0 3 true) =
     some (.bounds 3 2) := by decide
 example : outcome (projectConstantIndex cx (base 3) 0 3 true) =
@@ -43,7 +41,6 @@ example : outcome (projectSubslice cx (base 3) 2 2 true) =
 example : outcome (projectSubslice cx (base 3) 2 1 false) =
     some (.invariant "subslice length underflow") := by decide
 example : outcome (projectDowncast cx (base 3) 99) = some (.obligation "variant") := by decide
--- Explicit ABI obligation is preserved even for Uninit.
 example : outcome (projectionImmediateOffset (fun _ _ => .error (.obligation "ABI"))
     (Immediate.uninit : Immediate AllocId) (layout 3) .ZERO (layout 3)) =
     some (.obligation "ABI") := by decide
@@ -51,18 +48,14 @@ example : outcome (projectionImmediateOffset (fun _ _ => .error (.obligation "AB
 private def iterator : ProjectionArrayIterator AllocId :=
   ⟨base 3, 0, 3, Size.ofBytes 4, layout 1⟩
 
--- Failed projection still consumes the iterator index.
 example : (match (ProjectionArrayIterator.next cx).run iterator with
     | .error (.obligation "immediate") state => state.nextIndex == 1
     | _ => false) = true := by decide
 
--- Same saturation boundary exercised by source_helpers.rs.
 example : outcome (projectSubslice cx (base 18446744073709551615)
     18446744073709551615 1 true) =
     some (.bounds 18446744073709551615 18446744073709551615) := by decide
 
--- compute_size_in_bytes uses the inclusive max_size_of_val, rather than
--- rustc_abi Size.checkedMul's exclusive obj_size_bound.
 example : outcome (projectIndex { cx with maxSizeOfVal := Size.ofBytes 8 }
     (base 3 4) 2) = some (.obligation "field") := by decide
 example : outcome (projectIndex { cx with maxSizeOfVal := Size.ofBytes 7 }

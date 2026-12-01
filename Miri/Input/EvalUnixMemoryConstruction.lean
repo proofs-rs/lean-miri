@@ -111,8 +111,6 @@ private def checkAccess
   let resolved ← match access.resolvePointer state.machine.memory pointer signed state.machine with
     | .ok value machine => set {state with machine}; pure value
     | .error error machine => set {state with machine}; throw error
-  -- `resolvePointer` is a stateful machine action. Preserve its effects even
-  -- when the allocation is invalid, as the Place access path does.
   match resolved with
   | .error _error =>
     return .error ()
@@ -179,8 +177,6 @@ def fromSource [DecidableEq MiriMemoryKind]
         fun error => .invalidProgram s!"shim operand transmute: {reprStr error}")
     allocate := fun size align init allocationKind => do
       let kind := sourceKind allocationKind
-      -- environmentMemoryFromCore supplies a configuration that already owns
-      -- init_allocation's tree/race/extras tail. Do not bind that tail again.
       let config ← allocationForKind memory spans kind
       let pointer ← ReallocationDriver.allocateConfigured config (Size.ofBytes size) align
         (.machine kind) (match init with | .uninit => .Uninit | .zero => .Zero)

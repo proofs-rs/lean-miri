@@ -14,7 +14,6 @@ def run(*args, **kwargs):
     return subprocess.run([str(EXE), *map(str,args)], capture_output=True, timeout=30, **kwargs)
 
 def main():
-    # Each invocation owns fresh ignored outputs; no previous run is required.
     scratch = ROOT / 'scratch/stdio-native'
     scratch.mkdir(parents=True, exist_ok=True)
     workdir = Path(tempfile.mkdtemp(prefix='ci-qa-', dir=scratch))
@@ -52,7 +51,6 @@ def main():
             assert os.fstat(fd).st_mode & 0o777 == 0o600
         finally:
             os.close(fd)
-    # Invalid standard descriptors, absent descriptor, and pipe are rejected.
     for fd in (0,1,2,2147483647):
         result = run('reject',fd)
         assert result.returncode == 0, (fd,result.stderr)
@@ -62,8 +60,6 @@ def main():
         assert result.returncode == 0, result.stderr
     finally:
         os.close(r);os.close(w)
-    # No SIGPIPE handler is installed by this adapter. Record the actual host
-    # startup behavior; signal death is a process failure, never a guest error.
     r,w = os.pipe();os.close(r)
     try:
         result = subprocess.run([str(EXE),'broken'],stdout=w,stderr=subprocess.PIPE,timeout=30)

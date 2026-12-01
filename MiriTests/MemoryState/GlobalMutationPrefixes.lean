@@ -63,7 +63,6 @@ def main : IO Unit := do
   check (failedWrite.outcome matches .error (.globalAccess (.hookFailure "adjustGlobalAllocation" "after nested reservation")))
     "write adjustment failure changed category"
   retained failedWrite.memory failedWrite.hooks outer nested
-  -- Embedded-memory hook state must see the cache inserted after callbacks.
   let coherent : GlobalAllocationHooks Provenance Unit Unit Mem := {
     synchronizeMemory := fun memory _ => memory
     evaluateStaticInitializer := fun memory _ _ => ⟨memory,memory,.ok source⟩

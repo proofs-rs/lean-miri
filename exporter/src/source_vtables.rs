@@ -189,8 +189,6 @@ pub(super) fn discover<'tcx>(
             let (input, principal) = *state.pairs.get_index(state.pair_cursor).unwrap();
             state.pair_cursor += 1;
             let type_id = type_json(context, tcx, input)?;
-            // Principal-less objects have only auto-trait predicates. Keep the
-            // full allocation keys already collected for those objects.
             if let Some(principal) = principal {
                 let predicate = ty::Binder::dummy(ty::ExistentialPredicate::Trait(principal));
                 existential_predicate_json(context, tcx, predicate)?;

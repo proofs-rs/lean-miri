@@ -133,7 +133,6 @@ def dispatch (h : Hooks S F D P HM T E K H R Ent) (name : String) (abi : FnAbi M
   let paths := h.directories.paths
   let metadata := paths.metadata
   let some request := parse metadata.os name | return .NotSupported
-  -- Source checks this target set BEFORE signature checks.
   if name == "posix_fallocate" && !(#["linux","freebsd","solaris","illumos","android"].contains metadata.os) then
     throw (.unsupported "posix_fallocate unsupported on target OS")
   if name == "flock" && !(#["linux","android","freebsd","macos","illumos"].contains metadata.os) then

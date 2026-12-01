@@ -36,7 +36,6 @@ def main (args : List String) : IO Unit := do
   let root ← must ((RuntimeMetadata.require scope.roots[0]? "selected root").mapError toString)
   let some body := decoded.document.bodies.find? (·.definitionId == some root.definitionId)
     | throw (IO.userError "canonical root body missing")
-  -- records(e, u, p, ...) has p in MIR local3, after return local0.
   let parameter ← must ((RuntimeMetadata.require body.mir.locals[3]? "records p parameter").mapError toString)
   let reference ← must ((metadata.lookup parameter).mapError toString)
   let pointee ← must ((metadata.pointee reference).mapError toString)

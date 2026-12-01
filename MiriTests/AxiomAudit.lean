@@ -29,7 +29,6 @@ run_cmd do
       throwError "Imported module still uses the old prefix: {moduleName}"
   let mut checked : Nat := 0
   for (name, _) in env.constants.toList do
-    -- Private names include a module prefix; inspect their user name.
     if (`LeanMiri).isPrefixOf (privateToUserName name) then
       throwError "Declaration still uses the old namespace: {name}"
     let fromTests := (env.getModuleIdxFor? name).any fun idx =>

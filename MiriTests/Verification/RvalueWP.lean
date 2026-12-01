@@ -260,7 +260,6 @@ theorem aliased_read (config : Config) (limits : ExecutionMachine.Limits)
     simp only [allocRange]
     rw [← failedRead]
     simp only [failedReadStatus, MemoryWP.failurePre]
-    -- A Tree Borrows error reaches the caller even if caching the tree failed.
     simp only [MemoryWP.resultPre, scalarReadAfterAccess, finishPlaceAccess,
       AllocationAccess.finishCheckedAccess, failedReadStatus] at acceptError ⊢
     generalize (if checked.rawMemory.live.contains checked.resolved.allocId then

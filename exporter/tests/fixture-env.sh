@@ -1,4 +1,3 @@
-# Sourced by fixture scripts after ROOT is set. No downloads or implicit skips.
 export RUSTUP_HOME="${RUSTUP_HOME:-$ROOT/.rustup}"
 export CARGO_HOME="${CARGO_HOME:-$ROOT/.cargo}"
 export MIRI_SYSROOT="${MIRI_SYSROOT:-$ROOT/scratch/lake/miri-sysroot}"

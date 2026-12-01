@@ -376,7 +376,6 @@ impl<'tcx> Collector<'_, 'tcx> {
     }
 
     fn clauses(&mut self, definition: rustc_hir::def_id::DefId) -> Result<Vec<Clause>, String> {
-        // A trait's generated Self: Trait assumption is not a supertrait obligation.
         let clauses = if matches!(
             self.tcx.def_kind(definition),
             rustc_hir::def::DefKind::Trait

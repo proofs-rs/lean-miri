@@ -8,7 +8,6 @@ variable {K U C O X Host : Type} [DecidableEq K]
 local notation "Config" => ExecutionMachine.Config K U C O X Host
 local notation "State" => MachineHooks.State K U
 
--- An immediate uninit read fails at the state with no touched allocation.
 example (config : Config) (limits : ExecutionMachine.Limits) (choice : C)
     (layout : LocalLayout) (before : State) (onError : StepError → State → Prop)
     (readable : isPrimitiveReadable (localMemoryLayout layout).backendRepr = true) :
@@ -18,7 +17,6 @@ example (config : Config) (limits : ExecutionMachine.Limits) (choice : C)
         {before with machine := config.access.retainTouched before.machine none} := by
   simp only [miri_initial_wp, readable, ↓reduceIte]
 
--- A direct memory write delivers the actual post-write state to validity.
 example (config : Config) (limits : ExecutionMachine.Limits) (choice : C)
     (layout : LocalLayout) (memory : MemPlace Provenance) (value : Immediate Provenance)
     (post : Unit → State → Prop) (onError : StepError → State → Prop)
@@ -31,8 +29,6 @@ example (config : Config) (limits : ExecutionMachine.Limits) (choice : C)
           ⟨.memory memory, layout⟩ post onError) onError := by
   simp only [miri_initial_wp, sized]
 
--- A canonical indirect read forwards the allocation's uninitialized byte error
--- and keeps the access effects, including the selected allocation snapshot.
 example (config : Config) (limits : ExecutionMachine.Limits) (choice : C)
     (operand : OpTy Provenance) (memory : MemPlace Provenance)
     (primitive : BackendPrimitive) (validRange : WrappingRange) (before : State)
@@ -64,8 +60,6 @@ example (config : Config) (limits : ExecutionMachine.Limits) (choice : C)
   exact MemoryWP.scalarLoad_uninit_resultPre_iff config.access before (localMemoryLayout operand.layout)
     primitive access selected range bad loaded component uninitialized _ onError
 
--- An ordinary copy inside a retag scope checks compatibility before it
--- reaches the raw read, then takes the same scope restoration on failure.
 example (config : Config) (limits : ExecutionMachine.Limits) (choice : C)
     (source : OpTy Provenance) (dest : RuntimePlace Provenance) (error : StepError)
     (post : Unit → State → Prop) (onError : StepError → State → Prop)

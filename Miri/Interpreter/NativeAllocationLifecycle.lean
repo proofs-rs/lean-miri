@@ -106,7 +106,6 @@ def cloneBytes (backing : Backing S) (allocation : Allocation Prov Extra) :
     | .ok bytes => pure bytes
     | .error error => throw (.invalidProgram s!"native clone byte inspection: {reprStr error}")
   let value ← backing.fromBytes bytes allocation.align
-  -- clone ownership must not alias the source owner.
   let allocation := allocation.withoutNativeBuffer
   try attach backing value allocation
   catch error =>

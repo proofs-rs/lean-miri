@@ -163,7 +163,6 @@ def checkReborrowDiagnostics (start : MachineHooks.State Unit (List String)) : I
     check (reprStr allocation.allocation.extra == reprStr expected.tree &&
       allocation.allocation.getBytesUnchecked (allocRange Size.ZERO (Size.ofBytes 1)) ==
         entry.allocation.getBytesUnchecked (allocRange Size.ZERO (Size.ofBytes 1))) "failed parent access preserves exact core tree and bytes"
-  -- Later writes and unrelated hook failures must never acquire the reborrow label.
   for error in [StepError.undefinedBehavior "Tree Borrows read access: sentinel",
       .undefinedBehavior "Tree Borrows write access: sentinel", .unsupported "sentinel"] do
     let pipeline := { hooks with writeUninit := fun _ => throw error }
@@ -256,7 +255,6 @@ def main : IO Unit := do
   let .ok singleCell := singleAllocation.cellAt 0 | throw (IO.userError "single cell")
   check (result.isOk && singleCell.writeType == .Allocate && singleCell.write.2.time == 9)
     "configured detector's source single-thread guard skips clocks while TB and uninit proceed"
-  -- Disable vector clocks for the retag fixture: source has no race leaf in this mode.
   let borrowOnly := { start with
     machine := { start.machine with dataRace := none }
     stack := ⟨#[{ frame with extra := { frame.extra with dataRace := none } }]⟩ }

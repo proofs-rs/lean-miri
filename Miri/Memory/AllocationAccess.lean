@@ -114,7 +114,6 @@ def preparePtrAllocation [DecidableEq MachineKind]
     let accessId ← if write then
         pure (checked.map fun (_, reference) => reference.allocId)
       else do
-        -- The source deliberately resolves again, including size-zero reads.
         let resolution := accessHooks.resolvePointer memory hookState ptr signedSize
         hookState := resolution.state
         match resolution.outcome with

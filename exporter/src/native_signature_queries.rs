@@ -39,8 +39,6 @@ pub(super) fn discover<'tcx>(
             (export_failure("native FnSig", format!("requires closed callable instance: {instance:?} (closed={closed}, callable={callable})"))?,
                 "instantiate_bound_regions_with_erased(fn_sig(instance.def_id()).instantiate(instance.args))")
         } else if matches!(def_kind, rustc_hir::def::DefKind::Closure | rustc_hir::def::DefKind::SyntheticCoroutineBody) {
-            // Closure DefIds do not have a standalone `fn_sig` metadata entry.
-            // Their exact call signature is encoded in the closure generic args.
             let closure_ty=instance.ty(tcx,ty::TypingEnv::fully_monomorphized());
             match closure_ty.kind() {
                 ty::Closure(_,args)=>{
@@ -69,8 +67,6 @@ pub(super) fn discover<'tcx>(
     Ok(())
 }
 
-// Discovery owns all signature serialization; finalization only projects the
-// retained facts into the public query schema.
 pub(super) struct SignatureFact {
     instance_id: u64,
     query: &'static str,

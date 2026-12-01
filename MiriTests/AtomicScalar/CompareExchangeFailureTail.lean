@@ -118,9 +118,6 @@ private def checkLatestRead (state : FixtureState) : IO Unit := do
     "actual failed CAS did not record latest-buffer SeqCst metadata"
 
 def main : IO Unit := do
-  -- Connected production IntrinsicAtomic.compareExchange path: vector clocks
-  -- remain installed after Miri's inactive/single-thread fast path. There is no
-  -- weak-memory backend or allocation buffer in this case.
   let noBuffer := makeState 1 7 false false true
   let (failed, afterNoBuffer) ← match runFailed noBuffer 1 8 with
     | .ok result state => pure (result, state)
@@ -131,8 +128,6 @@ def main : IO Unit := do
   check (scReadAtOne noBufferGlobal == 7)
     "actual inactive failed CAS missed the SeqCst read mark without weak memory"
 
-  -- The same production path commits the read metadata of a retained latest
-  -- weak-memory store, even though race detection is inactive.
   let buffered := makeState 1 7 true false true
   let (failed, afterBuffered) ← match runFailed buffered 1 8 with
     | .ok result state => pure (result, state)
@@ -140,7 +135,6 @@ def main : IO Unit := do
   check (!failed.2 && failed.1.toUInt8 == .ok 7) "buffered failed CAS result changed"
   checkLatestRead afterBuffered
 
-  -- A failed CAS without vector-clock support must not enter the hook tail.
   let noBackend := makeState 1 7 false false false
   let (failed, afterNoBackend) ← match runFailed noBackend 1 8 with
     | .ok result state => pure (result, state)
@@ -149,8 +143,6 @@ def main : IO Unit := do
   check (scReadAtOne afterNoBackend.atomic.global == 0)
     "backend-free CAS unexpectedly applied vector-clock SC bookkeeping"
 
-  -- A successful CAS continues to use its old write path and does not run the
-  -- failed-CAS SC/latest-buffer tail.
   let successful := makeState 1 7 true true true
   let (result, afterSuccess) ← match
       IntrinsicAtomic.compareExchange hooks () 1
@@ -173,9 +165,6 @@ def main : IO Unit := do
   check (successHandle.buffer.last.loadInfo.timestampFor? ix0).isNone
     "successful CAS incorrectly ran the failed-CAS latest-read tail on its new store"
 
-  -- A physical read callback can mutate its state prefix and then fail. The
-  -- connected atomic path must return that prefix while restoring the source
-  -- data-race-free window.
   let readFailure := { makeState 1 7 false false true with failPhysicalRead := true }
   match runFailed readFailure 1 8 with
   | .ok _ _ => throw (IO.userError "physical-read failure was swallowed")
@@ -185,8 +174,6 @@ def main : IO Unit := do
       "physical-read error failed to restore allow_data_races"
   | .error error _ => throw (IO.userError s!"wrong physical-read error: {repr error}")
 
-  -- Validation fails on byte two after mutating atomic metadata for byte one;
-  -- the actual IntrinsicAtomic dispatch must preserve the helper's error state.
   let base := makeState 2 7 false true true
   let laterWrite := stamp 99
   let allocation := base.atomic.allocation

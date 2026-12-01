@@ -48,7 +48,6 @@ def adjustNaN (h : FloatOpsHooks P S C) (choice : C) (value : FloatBits)
 def binary [PointerProvenance P] (h : FloatOpsHooks P S C) (choice : C)
     (op : BinOp) (left right : RvalueImmTy P) : RvalueM S (RvalueImmTy P) := do
   if left.layout.ty != right.layout.ty then throw (.invalidProgram "asymmetric float operand types")
-  -- Source extracts both scalar shapes before converting either float payload.
   let leftScalar ← liftResult (left.imm.toScalar |>.mapError ScalarOps.immediateError)
   let rightScalar ← liftResult (right.imm.toScalar |>.mapError ScalarOps.immediateError)
   let leftBits ← readScalarBits h choice left leftScalar
@@ -69,7 +68,6 @@ def unary [PointerProvenance P] (h : FloatOpsHooks P S C) (choice : C)
   let scalar ← liftResult (value.imm.toScalar |>.mapError ScalarOps.immediateError)
   if op != .Neg then throw (.invalidProgram "invalid floating unary operation")
   let bits ← readScalarBits h choice value scalar
-  -- Source negation is a bitwise sign change: no NaN adjustment or quieting.
   scalarResult (← engine bits.negate) value.layout
 
 def castFloatToFloat [PointerProvenance P] (h : FloatOpsHooks P S C) (choice : C)

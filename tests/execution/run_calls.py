@@ -50,7 +50,6 @@ def main():
         assert 'nested=42' in lines and 'tail=42' in lines and 'callee_overflow=panic' in lines, lean.stdout
         for function,argument,expected in [('root',41,'nested=42'),('tail_root',41,'tail=42'),('overflow_root',4294967295,'callee_overflow=panic')]:
             wrapper = tmp/f'case_{function}.rs'
-            # Both export and reference compile the same original Rust source.
             wrapper.write_text(f'#![feature(explicit_tail_calls)]\n#[path = {json.dumps(str(source))}] mod fixture;\nfn main() {{ let value = std::hint::black_box({argument}u32); println!("{{}}", fixture::{function}(value)); }}\n')
             reference = subprocess.run([str(MIRI),'--sysroot',str(SYSROOT),'--edition=2021','-C','overflow-checks=on','-Zmiri-tree-borrows','-Zmiri-seed=0',str(wrapper)],cwd=ROOT,env=env,text=True,capture_output=True,timeout=60)
             if argument == 41:

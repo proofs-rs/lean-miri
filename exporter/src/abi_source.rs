@@ -114,8 +114,6 @@ pub(super) fn discover<'tcx>(
                     {
                         coroutine_kind = ty::ClosureKind::FnOnce;
 
-                        // Implementations of `FnMut` and `Fn` for coroutine-closures
-                        // still take their receiver by ref.
                         if receiver_by_ref {
                             Ty::new_imm_ref(tcx, tcx.lifetimes.re_erased, coroutine_ty)
                         } else {
@@ -161,15 +159,8 @@ pub(super) fn discover<'tcx>(
                         | hir::CoroutineKind::Coroutine(_) => Ty::new_adt(tcx, pin_adt_ref, pin_args),
                     };
 
-                    // The `FnSig` and the `ret_ty` here is for a coroutines main
-                    // `Coroutine::resume(...) -> CoroutineState` function in case we
-                    // have an ordinary coroutine, the `Future::poll(...) -> Poll`
-                    // function in case this is a special coroutine backing an async construct
-                    // or the `Iterator::next(...) -> Option` function in case this is a
-                    // special coroutine backing a gen construct.
                     let (resume_ty, ret_ty) = match coroutine_kind {
                         hir::CoroutineKind::Desugared(hir::CoroutineDesugaring::Async, _) => {
-                            // The signature should be `Future::poll(_, &mut Context<'_>) -> Poll<Output>`
                             assert_eq!(sig.yield_ty, tcx.types.unit);
 
                             let poll_did = tcx.require_lang_item(LangItem::Poll, DUMMY_SP);
@@ -177,8 +168,6 @@ pub(super) fn discover<'tcx>(
                             let poll_args = tcx.mk_args(&[sig.return_ty.into()]);
                             let ret_ty = Ty::new_adt(tcx, poll_adt_ref, poll_args);
 
-                            // We have to replace the `ResumeTy` that is used for type and borrow checking
-                            // with `&mut Context<'_>` which is used in codegen.
                             #[cfg(debug_assertions)]
                             {
                                 if let ty::Adt(resume_ty_adt, _) = sig.resume_ty.kind() {
@@ -194,7 +183,6 @@ pub(super) fn discover<'tcx>(
                             (Some(context_mut_ref), ret_ty)
                         }
                         hir::CoroutineKind::Desugared(hir::CoroutineDesugaring::Gen, _) => {
-                            // The signature should be `Iterator::next(_) -> Option<Yield>`
                             let option_did = tcx.require_lang_item(LangItem::Option, DUMMY_SP);
                             let option_adt_ref = tcx.adt_def(option_did);
                             let option_args = tcx.mk_args(&[sig.yield_ty.into()]);
@@ -206,15 +194,10 @@ pub(super) fn discover<'tcx>(
                             (None, ret_ty)
                         }
                         hir::CoroutineKind::Desugared(hir::CoroutineDesugaring::AsyncGen, _) => {
-                            // The signature should be
-                            // `AsyncIterator::poll_next(_, &mut Context<'_>) -> Poll<Option<Output>>`
                             assert_eq!(sig.return_ty, tcx.types.unit);
 
-                            // Yield type is already `Poll<Option<yield_ty>>`
                             let ret_ty = sig.yield_ty;
 
-                            // We have to replace the `ResumeTy` that is used for type and borrow checking
-                            // with `&mut Context<'_>` which is used in codegen.
                             #[cfg(debug_assertions)]
                             {
                                 if let ty::Adt(resume_ty_adt, _) = sig.resume_ty.kind() {
@@ -230,7 +213,6 @@ pub(super) fn discover<'tcx>(
                             (Some(context_mut_ref), ret_ty)
                         }
                         hir::CoroutineKind::Coroutine(_) => {
-                            // The signature should be `Coroutine::resume(_, Resume) -> CoroutineState<Yield, Return>`
                             let state_did = tcx.require_lang_item(LangItem::CoroutineState, DUMMY_SP);
                             let state_adt_ref = tcx.adt_def(state_did);
                             let state_args = tcx.mk_args(&[sig.yield_ty.into(), sig.return_ty.into()]);
@@ -243,7 +225,6 @@ pub(super) fn discover<'tcx>(
                     if let Some(resume_ty) = resume_ty {
                         tcx.mk_fn_sig_safe_rust_abi([env_ty, resume_ty], ret_ty)
                     } else {
-                        // `Iterator::next` doesn't have a `resume` argument.
                         tcx.mk_fn_sig_safe_rust_abi([env_ty], ret_ty)
                     }
                 }

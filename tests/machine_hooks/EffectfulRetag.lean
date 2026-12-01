@@ -33,7 +33,6 @@ def request : RetagPipeline.Request := {
     creationLog := .ok ()
     freezeVisitor := .ok ⟨#[⟨⟨0, 1⟩, true⟩, ⟨⟨1, 2⟩, false⟩]⟩
     allocationExtra := .ok ()
-    -- Deliberately wrong legacy fixture outcomes: the effectful engine ignores these.
     dataRace := some #[.error "legacy precomputed outcomes must not be consumed"] } }
 
 structure External where

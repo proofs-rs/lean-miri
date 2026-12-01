@@ -13,7 +13,6 @@ spec.loader.exec_module(cpu)
 
 class CpuSamplingTests(unittest.TestCase):
     def fixture(self, prefix):
-        # lld has an extra page between the header and executable LOADs.
         Path(str(prefix) + '.maps').write_text(
             '100000-101000 r--p 00000000 00:00 0 /example\n'
             '103000-104000 r-xp 00002000 00:00 0 /example\n')

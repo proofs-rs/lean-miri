@@ -113,9 +113,6 @@ private def sourcePositions (source : Array AllocationNode) :
   let mut positions : KeyedArray Nat (Nat × Nat) Prod.fst := .empty Prod.fst
   for position in [:source.size] do
     if let some node := source[position]? then
-      -- `Array.find?` returns the first matching row. Retaining only the first
-      -- source position preserves that behavior for manually built images
-      -- with duplicate source IDs.
       unless positions.contains node.id do
         positions := positions.push (node.id, position)
   return positions
@@ -217,10 +214,6 @@ def importGraph [DecidableEq K] (target : RuntimeTargetDataLayout)
           let definition := source.definitionId
           unless definition < definitions.size do throw "static compiler definition ID out of bounds"
           if source.globalInfo.map (·.foreignItem) |>.getD false then
-            -- rustc represents an extern static as GlobalAlloc::Static, but
-            -- Miri resolves its pointer through extern_static_pointer rather
-            -- than evaluating an initializer. Preserve the compiler global
-            -- identity and foreign-item flag without inventing backing bytes.
             return (.static definition info.isStatic source.threadLocal true, none)
           else
             let some sourceInitializer := source.initializer

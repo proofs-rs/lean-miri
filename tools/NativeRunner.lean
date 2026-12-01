@@ -552,8 +552,6 @@ private def prepareRun (prepared : Input.EvalPreparation.Prepared)
   pure (fun stdio inputs => do
     if stdio.isSome || bodyVCProgram.isSome then
       let enabledLeaves := leavesFor stdio
-      -- Match runFromSourceProfiled's production provider installation before
-      -- composing its existing create/runFromInitial/finalize operations.
       let enabledLeaves := if enabledLeaves.foreignSource.host.time.isNone then
         {enabledLeaves with foreignSource :=
           Input.EvalChronoTimeSource.installSourceInput enabledLeaves.foreignSource}
@@ -565,7 +563,6 @@ private def prepareRun (prepared : Input.EvalPreparation.Prepared)
         | .ok initial trace => pure (initial, trace)
         | .error error _ => throw error
       unless trace.cursor == 2 do throw (.invalidProgram "raw init trace not consumed")
-      -- Install once, before source startup can call any guest/Miri operation.
       let initial := match stdio with
         | none => initial
         | some entries => installReplay initial entries
@@ -615,7 +612,6 @@ private def initialInputs : Array ExecutionChoices.Input :=
   let allocation := (Array.replicate 512 ()).flatMap fun _ =>
     #[.boolean .addressReuse false, .index .addressSlack 0]
   let original := allocation ++ Array.replicate 8192 (.index .addressSlack 0)
-  -- Prior immutable run2 established this exact requested source site.
   original.extract 0 42 ++ #[.index .globalSalt 0] ++ original.extract 42 original.size
 
 private inductive ChoiceRepair where
@@ -756,8 +752,6 @@ private def runMain (args : List String) (control : Option ControlOutput) : IO U
   let attempt := Input.EvalPreparation.prepareProfiled profile program
   let prepared ← must attempt.outcome
   boundary "prepare: complete"
-  -- Keep the actual prepared identity tables visible at the body reported by
-  -- the source105 terminal. This is diagnostic only; all lookups stay exact.
   let bodyIndex := 1814
   let bodySource := prepared.compiler.program.bundle.bodies[bodyIndex]?.map fun body =>
     s!"source_path={body.input.sourcePath}, def_path={body.input.defPath}, definition={reprStr body.input.definitionId}"
@@ -787,8 +781,6 @@ private def runMain (args : List String) (control : Option ControlOutput) : IO U
   let rec plan (remaining attemptNumber : Nat) (inputs : Array ExecutionChoices.Input) : IO Unit := do
     let mut entries : Array HostStdio.Entry := #[]
     let mut settled : Option (Input.EvalSourceRunFinalization.Result OuterState) := none
-    -- Only the journal changes between probes. Recreate the entire machine,
-    -- choice tape, policy and RNG from the same original inputs every time.
     while settled.isNone do
       let result ← match execute (if control.isSome then some entries else none) inputs with
         | .ok result => pure result
@@ -800,8 +792,6 @@ private def runMain (args : List String) (control : Option ControlOutput) : IO U
           | .finished state .. | .undefinedBehavior state .. | .unsupported state .. |
             .failed state .. | .pending state .. => state
         let replay := state.machine.user.user.payload.payload.stdioReplay
-        -- This gate precedes *all* outcome classification/rendering, including
-        -- cleanup errors that have replaced the original suspension error.
         match HostStdio.gateFor entries replay with
         | .rejected reason => throw (IO.userError s!"stdio replay rejected: {reason}")
         | .complete => settled := some result
@@ -824,8 +814,6 @@ private def runMain (args : List String) (control : Option ControlOutput) : IO U
     match result with
     | .failed state (.callback message) =>
       let some repair := choiceRepair message | return ← finish state
-      -- Never rewrite a past semantic choice after an external observation.
-      -- This guard is independent of the current diagnostic planning fuel.
       if !entries.isEmpty then return ← finish state
       match remaining with
       | 0 => boundary "run: planning_pending (explicit finite candidate bound exhausted)"

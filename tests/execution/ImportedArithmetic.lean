@@ -61,8 +61,6 @@ private def validateImmediate (value : Immediate AllocId) (layout : LayoutData) 
   | _, _ => throw (.invariant "immediate ABI mismatch")
 
 private def projection (m : Metadata) : ProjectionCx AllocId := {
-  -- Guarded x86_64 target below: PointerArithmetic::max_size_of_val uses
-  -- isize::MAX. This fixture exercises tuple fields, never index arithmetic.
   target := m.target.base, maxSizeOfVal := Size.ofBytes 9223372036854775807
   isSliceOrStr := fun _ => .ok false
   field := fun parent index => (fieldType m parent index).mapError (fun e => .obligation (reprStr e))
@@ -89,8 +87,6 @@ private def localHooks (m : Metadata) : LocalAccessHooks AllocId Unit (List Stri
   project := fun frame state op elem =>
     let result := localProjectionHook (projection m) frame state op elem
     { result with state := result.state ++ ["project"] }
-  -- This fixture runs the source's disabled debug MIR-type-sanity policy.
-  -- Actual canonical layout and field queries still run independently.
   checkPlaceType := fun frame state _ _ => ⟨frame, state, .ok ()⟩
   runtimeChecks := fun frame state _ => ⟨frame, state, .error (.resolver "runtime checks")⟩
   constant := fun frame state _ _ => ⟨frame, state, .error (.resolver "constant hook unused")⟩ }
@@ -175,8 +171,6 @@ private def rvalueHooks (m : Metadata) : RvalueHooks AllocId State Unit Dest := 
   writePointer := fun _ _ _ => block "pointer write"
   threadLocalPointer := fun _ _ => block "thread localId"
   withRetagMode := fun _ mode action => do
-    -- Fixture layouts contain only integer/bool scalars. A mode change has no
-    -- pointer to visit, and the scoped action is still run in source order.
     event s!"retag:{reprStr mode}"
     action
   copyOp := fun _ op dest => do
@@ -294,8 +288,6 @@ private def initialState (m : Metadata) (lowered : Input.LoweredBody) (loaded : 
   let frame : Frame AllocId (TyAndLayout MIR.TyId) Unit :=
     Frame.create loaded fnInstance () (.stop true) returnPlace ⟨0⟩ localsIdentity
   let mut frame := { frame with location := .mir ⟨0,0⟩ }
-  -- MIR locals without StorageLive are always live; source liveness analysis
-  -- determines this set from the imported statements.
   let scheduled := lowered.body.basicBlocks.foldl (fun locals block =>
     block.statements.foldl (fun locals stmt => match stmt.kind with
       | .StorageLive localId => locals.push localId | _ => locals) locals) (#[] : Array Nat)

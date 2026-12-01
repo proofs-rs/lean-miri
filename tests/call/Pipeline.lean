@@ -140,7 +140,6 @@ example : (CallInstanceKind.Shim (.DropGlue 13 (some 15))).defId = 13 := rfl
 example : (CallInstanceKind.Virtual 17 19).defId = 17 := rfl
 
 def main : IO Unit := do
-  -- Compare source's four Move-disjoint paths and ordinary copy.
   for disjoint in [false, true] do
     for indirect in [false, true] do
       let h := { hooks with
@@ -201,7 +200,6 @@ def main : IO Unit := do
   check (state.trace.take 8 == ["place:false", "operand", "operand", "signature", "functionKind", "resolve", "fnAbi", "requiresLocation"]) "destination before callee and args"
   let (state, result) := Call.run (Call.initFnCall hooks () 0 request) {}
   check (!result.isOk && state.trace.isEmpty) "runner budget exhaustion"
-  -- Every source instance/shim arm goes to its corresponding dispatcher.
   let shims : Array CallShimKind := #[.VTable 0, .Reify 0 none, .FnPtr 0 0,
     .ClosureOnce 0 0 false, .ConstructCoroutineInClosure 0 false, .ThreadLocal 0,
     .FutureDropPoll 0 0 0, .DropGlue 0 none, .Clone 0 0, .FnPtrAsPtr 0 0,

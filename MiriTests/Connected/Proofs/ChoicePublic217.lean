@@ -3,11 +3,6 @@ import Miri.Interpreter.ExecutionChoices
 open Lean Elab Command Tactic
 open Miri.Interpreter
 namespace ChoicePublic217
-/- The private demand/consume source mapping and history lemmas below are a
-verifier-local reuse of choice-history206/attempt-049/ChoiceHistory206.lean
-(SHA-256 794b3a59ae03856b2962ca6f32b1f523cc6ea48e5636e95ed2cab2b1e403780b).
-The five public wrapper theorems below call the imported source definitions
-directly. -/
 abbrev Tape := ExecutionChoices.Tape
 abbrev Result (α : Type) := EStateM.Result StepError Tape α
 private def tapeAccess : ExecutionChoices.Access Tape := ⟨id, fun _ tape => tape⟩

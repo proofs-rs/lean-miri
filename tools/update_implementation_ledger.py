@@ -106,7 +106,6 @@ def main() -> int:
             entry["proofs"] = proofs
         entries.append(entry)
 
-    # Exact extracted integer, bool, and char operator method bodies.
     add("integer_ops", "integer_ops.binary_int_op", OP, 97, "InterpCx::binary_int_op", "binary_int_op",
         ["Miri.Interpreter.IntegerOps.binary", "Miri.Interpreter.IntegerOps.decode",
          "Miri.Interpreter.IntegerOps.shift", "Miri.Interpreter.IntegerOps.arithmetic",
@@ -137,8 +136,6 @@ def main() -> int:
         "Used for Cmp output; no separately extracted helper or separately counted test family.", selectors=["BinOp::Cmp"],
         limits=["The helper body is not copied into the harness, so it is not independently differential-tested.", "Lean compare is a model implementation, not a source-equivalence theorem."])
 
-    # Selected rustc_middle ScalarInt methods. See SCALAR_LIMITS for the API
-    # harness boundary and the 24-vs-15 output partition.
     def scalar(eid, line, display, needle, lean, claim, disposition, selectors, note,
                *, rows=None, kind="pinned_api_differential", limits=None):
         add("scalar_int", eid, SCALAR, line, display, needle, lean, claim, disposition,
@@ -206,7 +203,6 @@ def main() -> int:
     scalar("scalar_int.try_from_char", 562, "TryFrom<ScalarInt> for char::try_from", "TryFrom < ScalarInt > for char::try_from", ["Miri.Memory.ScalarInt.toChar"],
         "Decode valid ASCII and reject selected surrogate/out-of-range u32 values.", "pinned_api_behavior_observed", ["C"], "Three direct character conversion outputs.", rows=3)
 
-    # Tree Borrows permission methods and per-node transition functions.
     def tree(eid, line, display, needle, lean, claim, disp, selectors, n, *, proofs=None,
              features=None, kind="byte_exact_body_differential", limits=None):
         add("tree_permissions", eid, PERMS, line, display, needle, lean, claim, disp,

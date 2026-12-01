@@ -225,7 +225,6 @@ def boolean (access : Access S) (site : BoolSite) : M S Bool := do
 is possible iff it is less than `2^64`. This also handles probabilities too
 small to admit any true sample. -/
 def bernoulli (access : Access S) (site : BoolSite) (rateBits : UInt64) : M S Bool := do
-  -- Validate source probability before touching unknown input.
   let _ ← match TerminatorMachine.permitsPreemption rateBits false with
     | .ok permitted => pure permitted | .error error => throw error
   let request := Request.bernoulli site rateBits

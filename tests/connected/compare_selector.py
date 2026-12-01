@@ -161,8 +161,6 @@ def inc(clock: list[int], index: int) -> list[int]:
 
 
 def initial_state(sc: bool) -> dict:
-    # `GlobalState.threadCreated` for A and then B: each child joins the
-    # current main clock; parent and child coordinates are then incremented.
     main = [0, 0, 0]
     a = [0, 0, 0]
     a = join(a, main)
@@ -230,8 +228,6 @@ def execute_one(state: dict, event: str, exe: Path) -> list[dict]:
         location = "X" if event == "AS" else "Y"
         loc = next_state["locs"][location]
         before = next_state["clocks"][thread].copy()
-        # SeqCst/Release atomic-store validation publishes the pre-increment
-        # release clock, then maybe_perform_sync_operation increments once.
         loc["sync"] = before.copy()
         after = inc(before, thread)
         next_state["clocks"][thread] = after
@@ -243,7 +239,6 @@ def execute_one(state: dict, event: str, exe: Path) -> list[dict]:
         loc["entries"].append({"thread": thread, "timestamp": after[thread], "sync": loc["sync"].copy(),
                                "sc": sc, "sc_loaded": False, "loads": {}, "value": 1})
         if sc:
-            # Exact store_impl marking predicate from pinned weak_memory.rs.
             for entry in loc["entries"]:
                 happens_before = entry["timestamp"] <= after[entry["thread"]]
                 coherence_before = any(ts <= after[load_thread]
@@ -257,11 +252,9 @@ def execute_one(state: dict, event: str, exe: Path) -> list[dict]:
     location = "Y" if event == "AL" else "X"
     loc = next_state["locs"][location]
     if sc:
-        # `last_sc_fence` is zero in this fence-free fixture.
         next_state["read_sc"][thread] = join(next_state["read_sc"][thread], [0, 0, 0])
     candidates = miri_candidates(state, thread, location, exe)
     if not candidates:
-        # The source fallback validates with no selected-store override.
         choices = [(-1, loc["latest"])]
     else:
         choices = candidates
@@ -274,8 +267,6 @@ def execute_one(state: dict, event: str, exe: Path) -> list[dict]:
         if sc:
             clocks = join(clocks, selected_sync)
         else:
-            # Relaxed loads accumulate an acquire-fence clock; this fixture has
-            # no later fence, but preserve the state transition shape.
             pass
         clocks = inc(clocks, thread)
         branch["clocks"][thread] = clocks

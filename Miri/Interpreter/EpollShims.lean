@@ -65,7 +65,6 @@ def control (budget : Nat) (h : Hooks S F I) (epfd op fd event : OpTy Provenance
   let epfd ← h.poll.readI32 epfd
   let op ← h.poll.readI32 op
   let fd ← h.poll.readI32 fd
-  -- Source dereferences even DEL, before all constant/FD checks.
   let event ← h.derefEvent event
   let add ← h.libcI32 "EPOLL_CTL_ADD"
   let modify ← h.libcI32 "EPOLL_CTL_MOD"

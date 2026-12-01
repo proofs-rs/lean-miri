@@ -412,11 +412,6 @@ def makeWithForeignContext {Assembly : Type}
     let pointers := source.pointers
     let functions := EvalConfiguration.functions p image options.crossCrateInlineAlways pointers
     let nativeBacking := leaves.pointerSource.nativeHost.map (·.backing)
-    -- M::extern_static_pointer is a compiler-owned query over the shared
-    -- declaration/export tables and the actual runtime ExternStatic registry.
-    -- Keep the lower MachineAddress callback for global-allocation root
-    -- conversion, while all MIR constants and constant intrinsics use this
-    -- source resolver directly.
     let checkExternStaticClash := fun symbol => do
       let symbols ← match p.foreignSymbols with
         | .ok symbols => pure symbols
@@ -990,9 +985,6 @@ def makeFromSourcePackage [DecidableEq Os]
         spans := sourceLeaves.spans
         foreign := none
         dynSymName := sourceLeaves.dynSymName
-        -- sig.rs::check_shim_symbol_clash uses the same compiler export
-        -- registry for LLVM intrinsics and ordinary foreign shims. This is
-        -- compiler evidence, independent of the fixture's host capabilities.
         checkLlvmSymbolClash := fun symbol => do
           let symbols ← match p.foreignSymbols with
             | .ok value => pure value

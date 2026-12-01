@@ -182,7 +182,6 @@ def main():
             (output / 'results.json').write_text(json.dumps(result, indent=2) + '\n')
             print(f"{name}: accepted={trial['accepted']} wall={trial['total_wall_seconds']:.3f}s",
                   flush=True)
-    # Allocation history can change choice consumption between implementations.
     result['cursor_stable'] = {v: len({t.get('choice_cursor') for t in result['trials']
         if t['version'] == v}) == 1 and all(t.get('choice_cursor') is not None
         for t in result['trials'] if t['version'] == v)

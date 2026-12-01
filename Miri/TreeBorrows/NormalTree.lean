@@ -64,7 +64,6 @@ def setState (tree : NormalTreeState) (node : Nat)
 def shouldSkipForeignNode (tree : NormalTreeState) (kind : AccessKind)
     (node : Nat) : Bool :=
   if node < tree.topology.nodes.size then
-    -- A location state outside the topology does not participate in pruning.
     match tree.stateAt node with
     | none => false
     | some state =>

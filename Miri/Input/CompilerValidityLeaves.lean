@@ -34,8 +34,6 @@ def make (p : CompilerProviders.Prepared) (image : AllocationImage.Imported)
       else lift (CompilerFactAdapters.validityKind facts ty)
     unitLayout := fun _ => lift (CompilerFacts.unitLayout context)
     typeName := fun _ ty => do
-      -- A runtime constructor has no compiler-rendered name unless it aliases
-      -- an existing source type. Missing diagnostics remain an explicit query.
       pure (← lift (context.runtime.node ty |>.mapError toString)).display
     opsemInhabited := fun _ ty => do
       let world := arrays.get (← get)

@@ -252,8 +252,6 @@ def validate (document : ImportDocument) (coverage : CoroutineCoverage) : Except
     for indices in row.layout.variants ++ row.layout.storageConflicts do
       unless indices.all (· < fields.size) && indices.toList.eraseDups.length == indices.size do
         throw "coroutine coverage: invalid or duplicate saved field index"
-    -- The source square conflict relation is symmetric. Preserve its exact
-    -- sparse rows, including empty rows and diagonal entries.
     for (indices, index) in row.layout.storageConflicts.toList.zipIdx do
       for other in indices do
         let some conflicts := row.layout.storageConflicts[other]? |

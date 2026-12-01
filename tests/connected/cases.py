@@ -185,7 +185,6 @@ CASES = [('192-released-natural-exit',
   'f02b312432db21bbfc1653fdee2fcd942c254fc43e8019a08a2a924d5c6e64c2',
   ['${SOURCE}',
    '--crate-type=bin',
-   # Keep the compiler identity recorded in the retained export/reference.
    '--crate-name=global_ctor199_ordinary_main',
    '--edition=2024',
    '-Cpanic=abort',
@@ -297,14 +296,12 @@ CASES = [('192-released-natural-exit',
    '-Zdeduplicate-diagnostics=no'],
   ['miri_start'])]
 
-# UB classes from retained same-TyCtxt reference diagnostics.
 MIRI_ERRORS = {'192-active-protector-typed-ub': ['protected tags must never be Disabled'],
  '193-replace-store-datarace-negative': ['Data race detected between'],
  '197-tls-drain-negative-prefix': ['memory access failed: attempting to access 4 bytes, but got '
                                    'null pointer'],
  'large-tb': ['state Frozen', 'forbids this child write access', 'large-tb.rs:14:9']}
 
-# Compiler options for the four finite ordering controls.
 ORDERING_EXPORTS = [('fence-acqrel',
   ['${SOURCE}',
    '--crate-type=bin',
@@ -390,7 +387,6 @@ ORDERING_EXPORTS = [('fence-acqrel',
    '-Zdeduplicate-diagnostics=no'],
   ['miri_start'])]
 
-# The accepted Frozen-write witness uses the same original compiler options.
 SPECIAL_EXPORTS = [('large-tb', [
     '${SOURCE}', '--crate-type=bin', '--crate-name', 'source174_tree_borrows',
     '--edition=2024', '-Cpanic=abort', '-Zmir-opt-level=0', '--sysroot', '${SYSROOT}',

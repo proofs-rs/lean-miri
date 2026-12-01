@@ -45,8 +45,6 @@ def assign (h : Hooks K U) (id : AllocId)
     thread := UInt32.ofNat (← get).threads.activeThread.toNat }
   let external ← if state.addressMode != .managed && info.kind != .typeId && info.live then
       pure (some (← h.externalAddress id info)) else pure none
-  -- Native address acquisition may install prepared backing in this same
-  -- source address state. Cache against the updated state, retaining ownership.
   let current ← addresses
   let result := current.addrFromAllocId id (some info) choice ⟨external⟩
   let assignment ← finish h result

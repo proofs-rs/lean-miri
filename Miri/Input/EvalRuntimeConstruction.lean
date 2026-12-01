@@ -187,11 +187,6 @@ def runConfiguredPrefixUntil [DecidableEq Os]
     (choices : List C) (initial : EntryState Os R P H D O Aff B Host) :
     StepResult (EntryState Os R P H D O Aff B Host) Unit := Id.run do
   let loop := EvalExecutable.loop configs limits main base scheduler
-  -- A bounded source prefix may end on the exact MIR operation that empties
-  -- the stack. The production loop would invoke its stack-empty callback in
-  -- that same scheduler iteration. Observe `stop` immediately after the core
-  -- operation so callers can inspect a genuine return boundary before that
-  -- later callback reads or mutates main-thread state.
   let prefixCoreStep : C → EntryState Os R P H D O Aff B Host → StepResult
       (EntryState Os R P H D O Aff B Host) Bool := fun choice state =>
     match loop.coreStep choice state with

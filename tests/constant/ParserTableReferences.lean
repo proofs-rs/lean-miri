@@ -18,8 +18,6 @@ private def str := Json.str
 private def nat (n : Nat) : Json := toJson n
 private def arr (values : Array Json) : Json := .arr values
 
--- Mutate emitted JSON, then run the same streaming decoder as normal imports.
--- Expected error fragments ensure every case reaches its intended invariant.
 def main (args : List String) : IO Unit := do
   let path ← match args with
     | path :: _ => pure path
@@ -51,7 +49,6 @@ def main (args : List String) : IO Unit := do
   reject "dynamic predicate" "$.types[0].shape.predicates[0]: dangling predicate reference" (withShape (obj [("kind", str "dynamic_trait_object"), ("predicates", arr #[nat document.predicates.size]), ("principal_predicate", Json.null), ("region", obj [("kind", str "erased")])]))
   let withInstances (rows : Array Json) := json.setObjVal! "instances" (arr rows)
   reject "instance lifetime definition" "$.instances[0].generic_args[0]: dangling definition reference" (withInstances (instances.set! 0 (instances[0]!.setObjVal! "generic_args" (arr #[obj [("kind", str "lifetime"), ("value", region)]]))))
-  -- Append instead of replacing the pool so unrelated existing references stay valid.
   let withConstant (value : Json) := json.setObjVal! "type_constants" (arr (constants.push value))
   let invalidChild := constants.size + 1
   reject "constant child" s!"$.type_constants[{constants.size}].arguments[0]: dangling type constant reference" (withConstant (obj [("kind", str "expression"), ("expression_kind", str "function_call"), ("operator", Json.null), ("arguments", arr #[argument "const" invalidChild])]))
@@ -60,8 +57,6 @@ def main (args : List String) : IO Unit := do
   reject "permuted instance IDs" "instance IDs: expected ID" (withInstances ((instances.set! 0 instances[1]!).set! 1 instances[0]!))
   reject "displaced instance ID" "instance IDs: expected ID" (withInstances (instances.set! 0 (instances[0]!.setObjVal! "instance_id" (nat instances.size))))
   reject "duplicate semantic instance" "duplicate compiler instance identity" (withInstances (instances.set! 1 (instances[0]!.setObjVal! "instance_id" (nat 1))))
-  -- Schema 8 groups function allocations by instance while preserving each
-  -- distinct [graph ID, source AllocId]. Wire row count is not graph ID count.
   let graphId := document.allocations.size
   let sourceId := document.allocations.foldl (fun highest node =>
     max highest ((node.sourceAllocId.map UInt64.toNat).getD 0)) 0 + 1

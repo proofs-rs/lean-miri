@@ -40,7 +40,7 @@ class TrackerIOTests(unittest.TestCase):
         tracker_io.write_json(path, {'value': [1, 2, 3]})
         valid = path.read_bytes()
         corrupted = bytearray(valid)
-        corrupted[-8] ^= 1  # CRC32
+        corrupted[-8] ^= 1
         for raw in [valid[:-1], valid[:10], bytes(corrupted), valid + b'junk', b'not gzip']:
             with self.subTest(raw=raw):
                 path.write_bytes(raw)
@@ -84,8 +84,6 @@ class TrackerIOTests(unittest.TestCase):
             self.assertEqual(update_features.main(['--root', str(self.root), '--write']), 0)
             self.assertEqual(update_features.main(['--root', str(self.root), '--check']), 0)
             self.assertEqual(tracker_io.read_json(dependency_path), generated)
-            # Python equality treats True, 1 and 1.0 as equal; freshness checks
-            # must still reject changes to the JSON representation's types.
             for value in (1, 1.0):
                 tracker_io.write_json(dependency_path, {**generated, 'flag': value})
                 self.assertEqual(update_features.main(['--root', str(self.root), '--check']), 1)

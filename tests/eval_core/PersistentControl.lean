@@ -36,7 +36,6 @@ def main (args : List String) : IO Unit := do
   let imported := Input.CompilerGlobals.importGraph prepared.runtime.target prepared.program
     (MemoryState.empty : MemoryState Provenance Miri.TreeBorrows.BorrowTree MiriMemoryKind)
   let _ ← must imported.outcome
-  -- Install the supplied prepared source-ID world before runtime setup.
   let memory ← must (Input.CompilerAllocIdWorld.install
     prepared.program.input.compilerAllocIdWorld prepared.program.input.allocations imported.memory)
   let host : Host := {

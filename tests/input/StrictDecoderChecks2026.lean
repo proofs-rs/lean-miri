@@ -44,7 +44,6 @@ def main : IO Unit := do
   let some firstType := types[0]? | throw (IO.userError "fixture has no type")
   let oversizedArray := object [("kind",string "array"),("element","0"),("length","0"),
     ("constructor_identity",object [("count",toString (2^64 : Nat)),("canonical_value_constructor","true")])]
-  -- These complete rows must fail at the parser, before any table-wide join.
   rejects (JsonReader.run parseTypeNode (← must (set firstType "shape" oversizedArray))) "row-local array count"
   rejects (JsonReader.run parseTagEncoding
     r#"{"kind":"niche","untagged_variant":0,"niche_variants":{"start":2,"end":1},"niche_start":"0"}"#)

@@ -23,7 +23,6 @@ spec.loader.exec_module(driver)
 
 
 def verify_metadata(snapshot, expected_name, explicit):
-    # Separate process: release the decoded compiler graph before another guest.
     document = json.loads(Path(snapshot).read_text())
     frames = document["compiler_frame_metadata"]
     names = [row["name"] for row in frames["crates"] if row["crate"] == frames["local_crate"]]

@@ -34,7 +34,6 @@ structure RawLeaves
     (Pointer (Option Provenance) → UInt8 → ByteArray → M Os R P H D O Aff B Host Unit) := none
   printBorrowState : Option
     (UInt64 → Bool → M Os R P H D O Aff B Host Unit) := none
-  -- Host OsString representation is the source host-path carrier.
 
 private def unsupported (message : String) : M Os R P H D O Aff B Host A :=
   throw (.unsupported message)

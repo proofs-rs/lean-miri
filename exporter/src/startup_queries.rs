@@ -59,7 +59,6 @@ struct EscapeDefault {
     mir_available: bool,
 }
 pub(super) fn discover(tcx: TyCtxt<'_>, context: &mut ExportContext<'_>) -> Result<Facts, String> {
-    // Exact helpers::is_no_core: rustc_attr_ir::find_attr!(tcx, crate, NoCore).
     let no_core = rustc_attr_ir::find_attr!(tcx, crate, NoCore);
     if no_core {
         return Ok(Facts {

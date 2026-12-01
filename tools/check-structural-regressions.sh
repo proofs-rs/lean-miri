@@ -13,8 +13,6 @@ for test in tests/regression/*.lean MiriTests/Regression/*.lean; do
   printf 'Checking %s\n' "$test"
   lake env lean "$test" || status=1
 done
-# Consume fresh current-schema inputs. These checks exercise typed providers;
-# they do not compare execution against Miri.
 lake env lean --run tests/regression/LowerContext.lean \
   scratch/regression-inputs/u32.checked.json || status=1
 for test in ProviderContext PrimitiveRebinding; do
@@ -22,7 +20,6 @@ for test in ProviderContext PrimitiveRebinding; do
     scratch/regression-inputs/u32.checked.json \
     scratch/regression-inputs/control-flow.checked.json || status=1
 done
-# These mains need no external input; their runtime assertions are part of the check.
 for test in DeadlineMachine MapValues ZeroWidth; do
   lake env lean --run "MiriTests/Regression/$test.lean" || status=1
 done
