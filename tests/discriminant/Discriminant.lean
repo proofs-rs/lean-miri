@@ -48,7 +48,6 @@ private def roundTrip (l : TyAndLayout MIR.TyId) (index : Nat) : RvalueM State N
 example : (run (roundTrip direct 0)).2 = .ok 0 := by decide
 example : (run (roundTrip direct 1)).2 = .ok 1 := by decide
 example : (run (roundTrip direct 2)).2 = .ok 2 := by decide
--- Niche start=255 crosses the one-byte wrap: variant 1 is encoded by zero.
 example : (run (roundTrip niche 0)).1.value = scalar 255 := by decide
 example : (run (roundTrip niche 1)).1.value = scalar 0 := by decide
 example : (run (roundTrip niche 0)).2 = .ok 0 := by decide
@@ -56,14 +55,12 @@ example : (run (roundTrip niche 1)).2 = .ok 1 := by decide
 example : (run (roundTrip niche 2) 42).2 = .ok 2 := by decide
 example : (run (Discriminant.writeDiscriminant hooks () 2 niche) 0).2 =
     .error (.undefinedBehavior "InvalidNichedEnumVariantWritten") := by decide
--- Direct valid_range includes undeclared 3, which still must be invalid.
 example : (run (Discriminant.readDiscriminant hooks () (op direct)) 3).2 =
     .error (.undefinedBehavior "InvalidTag(no declared discriminant)") := by decide
 example : (run (Discriminant.readDiscriminant hooks () (op (layout .Empty)))).2 =
     .error (.undefinedBehavior "UninhabitedEnumVariantRead(None)") := by decide
 example : (run (Discriminant.writeDiscriminant hooks () 1 (layout (.Single 0)))).2 =
     .error (.undefinedBehavior "UninhabitedEnumVariantWritten(1)") := by decide
--- read queries the discriminant type before even inspecting Empty/Single.
 example : (run (Discriminant.readDiscriminant hooks () (op (layout .Empty)))).1.trace =
     ["discriminantLayout"] := by decide
 example : (run (Discriminant.writeDiscriminant hooks () 0 direct)).1.trace =
@@ -72,7 +69,6 @@ private def deadDirect := layout (.Multiple tag .Direct 0 #[variant, variant tru
 example : (run (Discriminant.readDiscriminant hooks () (op deadDirect)) 2).2 =
     .error (.undefinedBehavior "UninhabitedEnumVariantRead(1)") := by decide
 example : (run (Discriminant.writeDiscriminant hooks () 1 deadDirect)).1.trace = [] := by decide
--- Missing compiler tables fail explicitly before the tag load.
 example : (run (Discriminant.readDiscriminant { hooks with
     discriminantLayout := fun _ _ => throw (.unsupported "missing discriminant type") }
     () (op direct))).2 = .error (.unsupported "missing discriminant type") := by decide
@@ -98,7 +94,6 @@ example : (run (Discriminant.readDiscriminant { pointerHooks with
     .error (.undefinedBehavior "InvalidTag(pointer niche)") := by decide
 example : (run (Discriminant.readDiscriminant pointerHooks () (op direct))).2 =
     .error (.undefinedBehavior "InvalidTag(pointer)") := by decide
--- Ordinary non-enum (including unions) has a single variant and no tag read.
 example : (run (Discriminant.readDiscriminant hooks () (op (layout)))).2 = .ok 0 := by decide
 example : (run (Discriminant.discriminantForVariant { hooks with
     discriminantValue := fun _ _ _ => pure none } () 0 0)).2 =

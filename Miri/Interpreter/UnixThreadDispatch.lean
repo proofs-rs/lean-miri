@@ -80,7 +80,6 @@ def emulate (h : Hooks S D B I) (name : String) (abi : FnAbi TyId)
   if name == "pthread_getname_np" then
     let args ← checked h name abi args 3
     let value ← if os == "linux" then do
-        -- Source reads length before even touching thread/name operands.
         let length ← h.thread.readScalar (← arg args 2)
         if (← h.thread.scalarUsize length) < 16 then h.libc "ERANGE" else do
           let thread ← h.thread.readScalar (← arg args 0)

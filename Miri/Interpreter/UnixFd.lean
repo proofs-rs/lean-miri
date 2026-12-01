@@ -57,7 +57,6 @@ def dup2 (h : Hooks S H D O E Meta) (old new : Int32) : M S Int32 := do
     return ← IoError.setErrnoAndReturnNeg1I32 h.errors (.libc "EBADF")
   if old != new then
     if (← h.table).isFdNum new then
-      -- Source get(new).is_some clones/drops one temporary reference.
       let some temporary ← getFd h new | throw (.invalidProgram "FD disappeared during dup2")
       h.dropRef temporary
       if (← close h new) != 0 then throw (.invalidProgram "dup2 close unexpectedly failed")
@@ -79,7 +78,6 @@ private def positional (h : Hooks S H D O E Meta) (ref : Files.Ref (Description 
       return
     let bytes ← if write then h.files.readBytes pointer (Size.ofBytes (UInt64.ofNat len))
       else pure (ByteArray.mk (Array.replicate len 0))
-    -- Source stream_position then seek; failure before operation does not restore.
     match ← h.files.hostSeek handle (.current 0) with
     | .error error => finish (.error (.host error))
     | .ok position =>

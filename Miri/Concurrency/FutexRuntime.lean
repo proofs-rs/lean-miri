@@ -54,7 +54,6 @@ private def release (h : Hooks S D) (ref : Ref) : M S Unit := do
     let (_,current) ← match g.activeThreadState threads with
       | .ok value => pure value
       | .error error => throw (h.error (.globalState error))
-    -- release_clock invokes its closure on the old clock before incrementing.
     h.putFutex ref {(← h.futex ref) with clock := current.clock}
     match g.releaseClock threads with
     | .error error => throw (h.error (.globalState error))

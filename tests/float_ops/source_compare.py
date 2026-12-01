@@ -15,8 +15,6 @@ env = dict(os.environ,
     RUSTC=str(root / '.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/rustc'),
     RUSTFLAGS='--cap-lints allow',
     ELAN_HOME=str(root / '.elan'))
-# The newer local rustc deprecates i32::max_value used by the pinned crate,
-# which has deny(warnings). Cap lints without changing its source or arithmetic.
 expected = subprocess.check_output([
     str(root / '.rustup/toolchains/stable-x86_64-unknown-linux-gnu/bin/cargo'),
     'run', '--quiet', '--offline', '--locked', '--manifest-path',

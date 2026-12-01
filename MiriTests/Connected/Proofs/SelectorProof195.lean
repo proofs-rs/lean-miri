@@ -12,8 +12,6 @@ private def findUniqueSelectorName (suffix : String) : TacticM Name := do
   | [name] => pure name
   | _ => throwError m!"expected one private selector `{suffix}`, found {candidates.length}"
 
--- The exact source-shaped buffer requested for this regression: the initial
--- value is 0, then one SeqCst store writes 1.
 private def oneSeqCstStore (storeIndex : VectorIdx) (storeClock syncClock : VClock) :
     StoreBuffer Nat :=
   (StoreBuffer.new (some 0)).storeImpl 1 storeIndex storeClock true syncClock

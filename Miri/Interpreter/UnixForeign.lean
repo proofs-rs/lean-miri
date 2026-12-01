@@ -273,9 +273,6 @@ private def completeDispatchers
     (base : ForeignItems.Hooks Provenance S Place (MPlaceTy Provenance) (Pointer (Option Provenance)) B I) :
     SourceDispatchers S := Id.run do
   let fd := {h.fd with pollAndUnblockZero := outerPollAlreadyPerformed}
-  -- Thread/TLS only need the primitive signature operations. Keep their
-  -- source-provided primitive view intact; the general ForeignItems hook is
-  -- used for the other Unix families below.
   let thread := h.thread
   let memory := {h.memory with foreign := base}
   let affinity := {h.affinity with foreign := base}

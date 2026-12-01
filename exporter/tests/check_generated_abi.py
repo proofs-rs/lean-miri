@@ -20,8 +20,6 @@ from suite import Case
 
 
 def prepare_negative(kind, source, target):
-    # A separate preparation process releases the large decoded compiler graph
-    # before starting the native reader. Never hold two copies beside a guest.
     document = json.loads(Path(source).read_text())
     if kind in ("missing-start-declaration", "dangling-start-signature"):
         main = next(row for row in document["compiler_main_queries"]["entries"]

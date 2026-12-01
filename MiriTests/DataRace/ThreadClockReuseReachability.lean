@@ -22,16 +22,12 @@ def main : IO Unit := do
   let base := GlobalState.initial false false
   let manager := ThreadManager.initial false
 
-  -- First source thread creation: create the manager record, then the matching
-  -- global clock entry while the parent remains active.
   let (manager, first) ← mustThread (ThreadManager.createThread manager 1)
   let afterCreate ← mustGlobal (GlobalState.threadCreated base manager first none)
   unless afterCreate.vectorInfo[0]? == some ThreadId.MAIN_THREAD &&
       afterCreate.vectorInfo[1]? == some first do
     throw (IO.userError "first creation did not assign fresh vector index 1")
 
-  -- Source termination runs after TLS cleanup, marks the child Terminated,
-  -- captures the old clock through release_clock, then increments its own tick.
   let (childActive, _) ← mustThread (ThreadManager.setActiveThread manager first)
   let some record := childActive.thread? first | throw (IO.userError "missing first thread")
   let terminatedManager := { childActive with
@@ -44,7 +40,6 @@ def main : IO Unit := do
       (terminatedClock.clock.index one).time == 2 do
     throw (IO.userError "release callback must snapshot before its final increment")
 
-  -- Successful join acquires the saved snapshot, not the post-callback clock.
   let (parentActive, _) ← mustThread (ThreadManager.setActiveThread terminatedManager ThreadId.MAIN_THREAD)
   let joinedManager ← mustThread (ThreadManager.markJoined parentActive first)
   let afterJoin ← mustGlobal (GlobalState.threadJoined afterTermination joinedManager first)
@@ -54,8 +49,6 @@ def main : IO Unit := do
   unless GlobalState.reusableCandidates afterJoin == [] do
     throw (IO.userError "a terminated index unexpectedly passed the live-parent safety check")
 
-  -- The next creation receives a fresh index; the old index remains in the
-  -- source candidate set but is filtered out before the choice hook is called.
   let (manager, second) ← mustThread (ThreadManager.createThread joinedManager 2)
   let afterSecondCreate ← mustGlobal (GlobalState.threadCreated afterJoin manager second none)
   let some secondExtra := afterSecondCreate.threadInfo[second.toNat]?

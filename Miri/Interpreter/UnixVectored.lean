@@ -80,7 +80,6 @@ def execute (h : Hooks S H D O E Meta) (fd iov count : OpTy Provenance)
         h.copyNonoverlapping pointer target (Size.ofBytes length)
         copied := copied+length.toNat
         if copied >= 2^64 then throw (.invalidProgram "source vectored IO strict_add overflow panic")
-    -- Source converts only after allocation, and after copies on writev.
     if size.toNat >= 2^h.hostUsizeBits then throw (.invalidProgram "source vectored IO usize conversion panic")
     pure (buffers,temporary,size)
   ) (h.fd.dropRef reference)

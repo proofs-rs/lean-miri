@@ -719,8 +719,6 @@ def main(argv: list[str] | None = None) -> int:
             raise FeatureUpdateError(f"cannot read dependency tracker {dependencies_path}: {exc}") from exc
         merged_dependencies, dependency_stats = merge_dependency_reviews(old_dependencies, generated_dependencies)
         if args.check:
-            # Check canonical JSON without pretty-printing megabytes of temporary
-            # text. Keep JSON's type distinctions (e.g. true vs 1), unlike dict ==.
             current = _json_bytes(feature_doc, indent=None)
             proposed = _json_bytes(result, indent=None)
             dependency_current = _json_bytes(old_dependencies, indent=None) if old_dependencies is not None else b""

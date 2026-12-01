@@ -1,5 +1,3 @@
-// Maintained form of tests/repro/backtrace/source-e6209e72.rs.
-// The current MiriFrame signature requires std and its c_void pointer field.
 #![no_main]
 
 #[repr(C)]

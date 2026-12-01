@@ -60,8 +60,6 @@ def dropFd (h : Hooks K U H D O) (ref : Files.Ref (Description H D O)) : Machine
   let (ownership,last) ← lift (FileOwnership.release (h.files.ownership (← get).machine.user) ref.id)
   modify fun state => { state with machine := { state.machine with user := h.files.setOwnership ownership state.machine.user } }
   if let some value := last then
-    -- The opt-in ID-aware route receives the actual released payload. Preserve
-    -- the old callback argument for legacy dictionaries without this capability.
     h.onLastDrop (if h.files.onLastDropWithId.isSome then {ref with value} else ref)
     let state ← getRegistry h
     putRegistry h { state with watched := state.watched.filter (·.1 != ref.id) }

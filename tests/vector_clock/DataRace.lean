@@ -33,8 +33,6 @@ def zeroOffset : ByteSize := ByteSize.ofU64 0 (by decide)
 
 def codeResult : DataRaceResult → String
   | .ok => "ok"
-  -- Upstream's Result<(), DataRace> oracle groups both race causes. Preserve
-  -- that comparison while the interpreter carries the more precise cause.
   | .race | .mixedSizeRace => "race"
   | .invalidClockUpdate _ => "clock-error"
   | .internalInvariantViolation => "invariant-error"

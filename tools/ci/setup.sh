@@ -16,9 +16,7 @@ mkdir -p scratch/ci
 source tools/ci/timing.sh
 ci_step 'setup:lean' bash tools/setup-lean.sh
 
-# Every lane now needs pinned export/reference tooling for its live inputs.
 {
-  # Existing scripts expect repository-local rustup, including its stable compiler.
   installer="$(mktemp)"
   trap 'rm -f "$installer"' EXIT
   ci_step 'setup:rustup-download' curl --fail --location --silent --show-error https://sh.rustup.rs --output "$installer"
@@ -34,7 +32,6 @@ ci_step 'setup:lean' bash tools/setup-lean.sh
   ci_step 'setup:reference-miri-sysroot' bash tools/setup-miri-reference.sh
 }
 
-# GitHub starts each subsequent step with a fresh shell.
 if [[ -n "${GITHUB_ENV:-}" ]]; then
   for name in ELAN_HOME CARGO_HOME RUSTUP_HOME MIRI_SYSROOT; do
     printf '%s=%s\n' "$name" "${!name}" >> "$GITHUB_ENV"

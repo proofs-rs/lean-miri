@@ -170,7 +170,6 @@ private theorem row6Effect (source : UInt8) (stale : Bool)
             failure state = post () state
         | .error _ => False
       | _, _ => False := by
-  -- Expose the shallow branch before reducing the validity visitor.
   cbv <;> simp only [ValidityVisitor.validatePlace, Bool.false_eq_true, ↓reduceIte]
 end
 

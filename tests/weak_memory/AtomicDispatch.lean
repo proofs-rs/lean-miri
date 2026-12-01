@@ -39,9 +39,6 @@ def main : IO Unit := do
     allocation := allocation
     weakMemoryAllocation := some (StoreBufferAlloc.newAllocation) }
 
-  -- The source store hook runs after the vanilla memory write. Validation
-  -- records the atomic access and increments the global clock before the
-  -- weak-memory hook snapshots the release clock and appends its store.
   let stored := atomicStoreState initial managerMain range4 .Release 11 (some 0)
   let storedState ← match stored.outcome with
     | .error _ => throw (IO.userError "atomic store state transition failed")
@@ -51,9 +48,6 @@ def main : IO Unit := do
     | some buffers => buffers.bufferCount
   if storeCount != 1 then throw (IO.userError "atomic store did not create one exact buffer")
 
-  -- The worker has not yet acquired the release store. A differently-sized
-  -- atomic access must stop at the first byte and preserve the pre-validation
-  -- thread clock instead of reporting a successful load.
   let beforeRace ← match currentClock storedState.global managerWorker with
     | .error _ => throw (IO.userError "worker clock missing before mixed-size load")
     | .ok clock => pure clock
@@ -68,8 +62,6 @@ def main : IO Unit := do
     throw (IO.userError "failed atomic validation incremented the active thread clock")
   IO.println "validation:mixed-size-race:state-preserved"
 
-  -- The chosen buffer entry supplies the release clock to validation. Load
-  -- metadata is recorded only after the acquire transition and its clock bump.
   let loaded := bufferedAtomicRead storedState managerWorker range4 .Acquire 11 0
   let loadResult ← match loaded.outcome with
     | .error _ => throw (IO.userError "buffered acquire load failed")
@@ -97,8 +89,6 @@ def main : IO Unit := do
   let loadTime := match loadTimestamp with | none => 0 | some timestamp => timestamp.time
   IO.println s!"dispatch:read:{valLabel loadResult.value}:Latest:{loadTime}:{(postLoadClock.index ix1).time}"
 
-  -- Miri validates the RMW first, then the weak-memory hook reads metadata
-  -- from the latest buffered store and appends the computed new value.
   let rmw := atomicRmwState loaded.state managerWorker range4 .AcqRel 11 12
   let rmwState ← match rmw.outcome with
     | .error _ => throw (IO.userError "acqrel RMW state transition failed")
@@ -124,8 +114,6 @@ def main : IO Unit := do
       | _ => (0, false)
   IO.println s!"dispatch:rmw:{String.intercalate "," (entries.map valLabel)}:load-ts{rmwMetadata.1}:sc{if rmwMetadata.2 then 1 else 0}"
 
-  -- A sequentially-consistent store records its SC clock after successful
-  -- validation and retains the per-byte release clock in the new store.
   let scStore := atomicStoreState rmwState managerMain range4 .SeqCst 13 (some 12)
   let scState ← match scStore.outcome with
     | .error _ => throw (IO.userError "SeqCst store state transition failed")

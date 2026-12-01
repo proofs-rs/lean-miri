@@ -52,10 +52,6 @@ bounds rather than accepting every i32 day count. -/
 def validTimestamp (seconds : Int64) : Bool := Id.run do
   let days := seconds.toInt / 86400
   let ceDay := days + 719163
-  /- Chrono NaiveDate uses these tighter year bounds so its internal encoded
-  year/ordinal representation retains headroom for timezone offset arithmetic.
-  These are the CE day numbers of NaiveDate::MIN (MIN_YEAR-01-01) and
-  NaiveDate::MAX (MAX_YEAR-12-31) in chrono 0.4.45. -/
   return (-95746129 : Int) ≤ ceDay && ceDay ≤ 95745399
 
 private def utcOffset (table : ZoneTable) (seconds : Int) : Int := Id.run do

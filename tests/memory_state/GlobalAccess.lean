@@ -210,8 +210,6 @@ def main : IO Unit := do
   check (isError deadRaw.outcome (.globalAccess (.notFound id)))
     "raw lookup must not turn dead metadata into a live allocation"
 
-  -- These output rows are compared against the source-extracted
-  -- get_global_alloc method, including both success ownership and hook order.
   printGlobalCase "memory-read"
     (MemoryLifecycle.getGlobalAlloc memory #[] id false sourceHooks)
   let diffBase : MemoryState Provenance Unit Unit :=

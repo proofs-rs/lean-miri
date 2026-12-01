@@ -40,8 +40,6 @@ pub(super) fn enabled() -> Result<bool, String> {
 }
 
 pub(super) fn write(tcx: TyCtxt<'_>, frontier: u64, output: &std::path::Path) -> Result<(), String> {
-    // The sentinel is reserved only after the guest has stopped. It must never
-    // enter the execution snapshot or alter the guest's allocation history.
     let sentinel = allocator_world::raw_id(tcx.reserve_alloc_id());
     let mut pending = (frontier + 1..sentinel).collect::<Vec<_>>();
     let mut seen = HashSet::new();

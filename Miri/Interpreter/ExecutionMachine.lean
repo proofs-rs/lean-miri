@@ -111,8 +111,6 @@ private def operandBase (h : Config K U C O X Host) : OperandMachine.Hooks K U C
 
 def projectionHooks [DecidableEq K] (h : Config K U C O X Host) :
     PlaceProjectionHooks Provenance (State K U) C FrameExtra :=
-  -- The source-owned projection contains the live ghost-mode read/write
-  -- scopes. Reconstructing a generic PlaceHooks here would erase them.
   {h.projection with target := h.access.runtime.base}
 
 /-- Projection/place/operand dictionaries share actual frame-local clocks,
@@ -382,7 +380,6 @@ def stepHooks [DecidableEq K] (h : Config K U C O X Host) (limits : Limits) :
     storageDead := fun _ id => MachineHooks.run (MachineHooks.storageDead h.lifecycle.storage id)
     intrinsic := fun c intrinsic => MachineHooks.run (Intrinsics.evalNondivergingWith
       (memoryIntrinsicHooks h) (fun c op => OperandMachine.evalOperand operands c op none) c intrinsic)
-    -- Pinned Miri inherits rustc's empty counter hook.
     incrementConstEvalCounter := fun _ state => (state,.ok ())
     returnFromCurrentFrame := ControlFlow.returnFromCurrentFrame terminators.toControlHooks
     beforeTerminator := fun c => MachineHooks.run (TerminatorMachine.beforeTerminatorWithChoice h.terminators (h.preemptionChoice c))

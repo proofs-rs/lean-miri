@@ -14,8 +14,6 @@ def pack [PointerProvenance P] (h : Hooks P S C V) (choice : C) (inputBits : Nat
   let outSize := Size.fromBits (UInt64.ofNat (inputBits/2))
   let lo : Int := if signed then -(2^(inputBits/2-1) : Int) else 0
   let hi : Int := if signed then 2^(inputBits/2-1)-1 else 2^(inputBits/2)-1
-  -- The unsigned instructions clamp to a nonnegative u8/u16 result, then
-  -- construct that unsigned bit pattern (pinned packuswb/packusdw).
   let encode (value : Int) : M S (Memory.Scalar P) :=
     if signed then fromInt value outSize else fromUInt value.toNat outSize
   for i in [:chunks.toNat] do

@@ -11,7 +11,6 @@ def hooks (fail : Bool := false) : SchedulingHooks State Unit where
   manager := (·.manager)
   setManager := fun manager state => { state with manager }
   communicate := (·.communicate)
-  -- Exercise the required re-read of settings after environment callbacks.
   processDelayedReadiness := fun _ state =>
     let state := log 1 { state with communicate := true }
     (state, if fail then .error (.callback "readiness") else .ok ())

@@ -1078,7 +1078,7 @@ def checkSafePointer {Prov MachineError HookState Key Path : Type}
           | .error reason next => return .error reason next
     else
       match target.absoluteAddress with
-      | none => pure () -- Relative CTFE pointers have no absolute address to check.
+      | none => pure ()
       | some address =>
         let endNat := address.toNat + size.bytes.toNat
         if endNat > 18446744073709551615 then

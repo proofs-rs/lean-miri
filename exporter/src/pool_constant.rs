@@ -11,7 +11,6 @@ pub(crate) enum Value {
         #[serde(rename = "type")]
         ty: u64,
         bits_unsigned: String,
-        // The exact layout size passed to rustc Scalar::to_bits.
         size_bytes: u64,
     },
     SliceAllocation {

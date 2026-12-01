@@ -195,7 +195,6 @@ fn main() {
                                  'no_provenance'), 'ub_site_mismatch')
         self.assertEqual(compare(case, actual | {'kind': 'unsupported'}, 'no_provenance'),
                          'lean_unsupported')
-        # Existing zero-pointer and null-box classifications stay separate.
         for detail in ('nullPointer', 'dereferencing a null box'):
             self.assertEqual(compare(case, terminal | {'detail': detail}, 'null_pointer'), 'passed')
             self.assertEqual(compare(case, terminal | {'detail': detail}, 'no_provenance'),

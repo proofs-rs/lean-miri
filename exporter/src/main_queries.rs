@@ -77,7 +77,7 @@ fn entry<'tcx>(
         let fn_pointer = ty::Ty::new_fn_ptr(tcx, signature);
         let selected_entry = tcx.entry_fn(()).map(|(entry, _)| entry) == Some(def);
         let start = if !selected_entry {
-            None // Explicitly absent: no source lang_start request for this entry.
+            None
         } else if let Some(start) = tcx.lang_items().start_fn() {
             let args = tcx.mk_args(&[result.into()]);
             if result.has_escaping_bound_vars() {
@@ -91,10 +91,6 @@ fn entry<'tcx>(
                 ) {
                     Ok(Some(instance)) => {
                         let id = context.register_instance(instance);
-                        // eval.rs::call_main uses these actual operand layouts,
-                        // not the normalized parameter types of lang_start.
-                        // In particular retain the original main FnPtr type for
-                        // non-unit Termination results before normalization.
                         let argv = ty::Ty::new_imm_ptr(tcx,
                             ty::Ty::new_imm_ptr(tcx, tcx.types.u8));
                         super::generated_calls::register_types(context, tcx, vec![fn_pointer, tcx.types.isize, argv, tcx.types.u8], tcx.types.isize)?;
@@ -139,13 +135,6 @@ pub(super) fn export<'tcx>(
     context: &mut ExportContext<'tcx>,
     roots: &[DefId],
 ) -> Result<Catalog, String> {
-    // eval.rs::call_main constructs `FnVal::Instance(entry_instance)` before
-    // invoking lang_start. That conversion asks Miri's compiler interface for
-    // the entry Instance's function-pointer allocation even though no MIR
-    // contains a ReifyFnPointer cast for it. Include the exact selected entry
-    // in the same prepared raw-world key domain as explicit function-pointer
-    // demands. Instance::mono is the source entry construction used by the
-    // pinned startup path and preserves rustc's actual entry identity.
     if let Some((definition, _)) = tcx.entry_fn(()) {
         let instance = ty::Instance::mono(tcx, definition);
         context.register_instance(instance);
@@ -190,9 +179,6 @@ pub(super) fn export<'tcx>(
     Ok::<_, String>(result)
 }
 
-// helpers.rs::iter_exported_symbols and lookup_link_section. Keep exact source
-// traversal order and used bits; static initializer effects execute later in
-// actual global memory, not during a diagnostic-name lookup.
 fn link_sections<'tcx>(
     tcx: TyCtxt<'tcx>,
     context: &mut ExportContext<'tcx>,

@@ -23,11 +23,8 @@ trap 'rm -f "$OUT" "$SCOPE_OUT" "$VIRTUAL_SCOPE_OUT" "$SCOPE_ERR" "$NOOP_OUT" "$
   --crate-type=lib --crate-name=mir_features
 python3 "$ROOT/exporter/tests/validate_fixture.py" "$OUT"
 
-# A variadic FnPtr call must not send its extra operands to unrelated
-# nonvariadic function-pointer candidates during ABI metadata collection.
 "$ROOT/exporter/test-variadic-fixture.sh"
 
-# Check actual typed indirect, virtual, and pthread transfer inputs and relations.
 "$ROOT/exporter/test-call-transfer-fixture.sh"
 
 "$ROOT/exporter/test-coroutine-traits-fixture.sh"
@@ -44,7 +41,6 @@ python3 "$ROOT/tools/exporter_provenance.py" \
   --manifest "$PROVENANCE_OUT" --root "$ROOT"
 python3 "$ROOT/exporter/tests/validate_provenance_manifest.py" "$PROVENANCE_OUT"
 
-# A successful root has no failed semantic payload in any emitted catalog.
 "$EXPORTER" \
   --output "$SCOPE_OUT" --root add_one "$ROOT/exporter/fixtures/scope/simple.rs" \
   --crate-type=lib --crate-name=scoped_closure
@@ -73,8 +69,6 @@ assert not any(row["kind"] == "instance_mir" for row in value["instances"])
 PYROOT
 echo "validated fail-closed rooted function selection"
 
-# The executable must fail closed when the selected `rustc` is not the pin.
-# Cargo tests inherit a pinned RUSTUP_TOOLCHAIN; keep it out of this negative case.
 ERR="$(mktemp "${TMPDIR:-/tmp}/lean-miri-rustc-pin-XXXXXX.err")"
 trap 'rm -f "$OUT" "$SCOPE_OUT" "$VIRTUAL_SCOPE_OUT" "$SCOPE_ERR" "$ERR" "$NOOP_OUT" "$PROVENANCE_OUT"' EXIT
 if env -u RUSTUP_TOOLCHAIN PATH="$CARGO_HOME/bin:/usr/bin:/bin" RUSTUP_HOME="$RUSTUP_HOME" CARGO_HOME="$CARGO_HOME" \

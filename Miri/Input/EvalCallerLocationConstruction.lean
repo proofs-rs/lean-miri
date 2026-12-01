@@ -38,8 +38,6 @@ def hook (p : CompilerProviders.Prepared)
   let pointeeLayout ← match p.runtime.lookup pointeeTy with
     | .ok layout => pure layout
     | .error error => throw (.unsupported (toString error))
-  -- Allocation construction precedes reservation; field projection and writes
-  -- follow it (interpret/memory.rs allocate_ptr/insert_allocation).
   let allocation ← match Allocation.tryNew pointeeLayout.layout.size pointeeLayout.layout.align.abi .Uninit
       (fun size _ => some (Array.replicate size.bytes.toNat 0)) with
     | .ok allocation => pure allocation
@@ -68,8 +66,6 @@ def hook (p : CompilerProviders.Prepared)
   let scalar ← match Scalar.fromMaybePointer p.runtime.target.base pointer.withOptionalProvenance with
     | .ok scalar => pure scalar
     | .error error => throw (ScalarOps.scalarError error)
-  -- Keep the current frame alive through this operation, just as the ordinary
-  -- ConstValue conversion path requires before returning a typed operand.
   let _ := currentFrame
   pure ⟨.immediate (.scalar scalar), destination⟩
 end Miri.Input.EvalCallerLocationConstruction

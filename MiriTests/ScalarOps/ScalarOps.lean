@@ -55,10 +55,8 @@ example : result (ScalarOps.binary hooks () .BitXor (boolean true) (boolean true
 example : result (ScalarOps.unary hooks () .Not (boolean false)) = .ok (boolean true) := by decide
 example : result (ScalarOps.unary hooks () .Not (u8 15)) = .ok (u8 240) := by decide
 example : result (ScalarOps.unary hooks () .Neg (u8 128 1)) = .ok (u8 128 1) := by decide
--- Different TyIds remain different even with identical IntegerKind and size.
 example : result (ScalarOps.binary hooks () .Add (u8 1) (u8 2 6)) =
     .error (.invalidProgram "asymmetric scalar operand types") := by decide
--- Heterogeneous integer shifts remain permitted.
 example : result (ScalarOps.binary hooks () .Shl (u8 1) (u8 2 1)) = .ok (u8 4) := by decide
 example : (match result (ScalarOps.binary hooks () .Div (u8 1) (u8 0)) with
     | .error (.undefinedBehavior _) => true | _ => false) = true := by decide
@@ -66,7 +64,6 @@ example : result (ScalarOps.binary hooks () .Add (u8 1 5) (u8 2 5)) =
     .error (.unsupported "floatBinary") := by decide
 example : result (ScalarOps.binary hooks () .Offset (u8 1 4) (u8 2)) =
     .error (.unsupported "pointerBinary") := by decide
--- Thin pointer metadata validates dereference before querying unit layout.
 example : trace (ScalarOps.unary hooks () .PtrMetadata (u8 1 4)) =
     ["classify:4", "derefValidity", "unitLayout"] := by decide
 example : trace (ScalarOps.unary { hooks with derefValidity := fun _ _ => blocked "invalidPointer" }
@@ -77,8 +74,6 @@ example : result (ScalarOps.binary hooks () .Add (u8 1 99) (u8 2)) =
     .error (.unsupported "type classification") := by decide
 example : ScalarOps.scalarError .readPointerAsInt = .unsupported "read pointer as integer" := by decide
 
--- The actual Rvalue dispatcher calls the typed scalar implementation and writes
--- its computed immediate. There is no translated per-function operator IR.
 private def place : MIR.Place := ⟨0, #[]⟩
 private def rvalueHooks : RvalueHooks AllocId Trace Unit Unit where
   placeLayout := fun _ => layout 0
@@ -115,7 +110,6 @@ example : trace (evalRvalueIntoPlace rvalueHooks ()
 example : result (evalRvalueIntoPlace rvalueHooks ()
     (.BinaryOp .Add (.Copy place) (.Copy place)) place) = .ok () := by decide
 
--- Missing result metadata fails after arithmetic, preserving query state.
 example : trace (ScalarOps.binary { hooks with overflowLayout := fun _ _ => blocked "missing pair layout" }
     () .AddWithOverflow (u8 255) (u8 2)) =
     ["classify:0", "classify:0", "missing pair layout"] := by decide

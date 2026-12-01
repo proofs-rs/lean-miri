@@ -87,8 +87,6 @@ private def isolatedScheduler : Unit → ThreadStacks.LocalSchedulerHooks MiriMe
       processDelayedReadiness := do
         let world := (← get).machine.user.user.payload.payload
         unless world.host.readiness.delayed.isEmpty do throw unavailable
-      -- This fixture selects Miri's isolated configuration (`communicate =
-      -- false`), so the source scheduler does not communicate with host IO.
       communicate := pure false
       pollHostIoNonBlocking := throw unavailable
       unblockExpiredDeadlines := do
@@ -100,7 +98,6 @@ private def isolatedScheduler : Unit → ThreadStacks.LocalSchedulerHooks MiriMe
           | _ => false
         if timedWait || !(world.host.deadlines.entries.isEmpty) then throw unavailable
         pure none
-      -- Fixed scheduling is source-configured; this callback is unreachable.
       choose := fun _ => throw unavailable
       anyThreadBlockedOnHost := do
         let world := (← get).machine.user.user.payload.payload
@@ -227,9 +224,6 @@ private def runPrepared (prepared : Input.EvalPreparation.Prepared)
     match runWithConfiguration prepared definition initial config coreLeaves false with
     | .ok natural => pure s!"{prefixResult}; {natural}"
     | .error error =>
-      -- Preserve the separately successful finite-prefix result even when
-      -- the subsequent strict natural run encounters an explicit missing
-      -- host capability. This keeps the two scopes independently auditable.
       throw s!"{prefixResult}; natural startup failed: {error}"
 
 def main (args : List String) : IO Unit := do

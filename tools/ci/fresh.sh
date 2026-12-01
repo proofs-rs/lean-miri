@@ -4,7 +4,6 @@ cd "$(dirname "$0")/../.."
 source tools/ci/timing.sh
 case "${1:?usage: fresh.sh prepare|timezone}" in
   prepare)
-    # Keep both profiles: existing producer checks require ordinary debug output.
     ci_step 'build:reference-exporter' bash tools/build-exporter.sh --features miri-reference
     ci_step 'build:guest-libc' bash tools/build-connected-libc.sh
     ;;

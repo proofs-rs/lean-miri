@@ -35,7 +35,6 @@ def main():
     parser.add_argument('crate')
     parser.add_argument('record', type=Path)
     args = parser.parse_args()
-    # Never leave a successful old record behind after a failed selection.
     args.record.unlink(missing_ok=True)
     path = select_rlib(args.messages.read_text(), args.crate)
     args.record.write_text(str(path) + '\n')

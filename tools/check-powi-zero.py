@@ -58,8 +58,6 @@ def main():
             reference.get('snapshot_byte_length') != len(raw) or
             reference.get('snapshot_fnv1a64') != f'{digest:016x}'):
         raise SystemExit('reference did not establish same-TyCtxt exit_zero for these exact bytes')
-    # Check that the fresh compiler output retained both real intrinsic calls.
-    # A source-level powi spelling alone is insufficient coverage evidence.
     snapshot = inspection_document(decode_mir_document(json.loads(raw)))
     records = snapshot['compiler_runtime_queries']['instances']
     intrinsics = {record['instance_id'] for record in records

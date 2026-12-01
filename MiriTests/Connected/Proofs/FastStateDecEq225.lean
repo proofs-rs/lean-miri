@@ -31,10 +31,6 @@ attribute [-instance] instDecidableEqWorld_miriTests
 local instance runtimeArrayWorldFast : DecidableEq Input.RuntimeArrayTypes.World := runtimeArrayWorldPointerDecEq
 deriving instance DecidableEq for Input.EvalWorld.World
 
-/- The exact state comparator visits `MachineState.memory` before clocks and
-threads. Wrap that large field's actual structural decision procedure before
-rebuilding the generic MachineState instance below. The fallback is the frozen
-207 field-by-field comparator, so this only skips unchanged shared memories. -/
 attribute [-instance] instDecidableEqMemoryState_miriTests
 instance memoryStatePointerDecEq {Prov Extra MachineKind : Type}
     [DecidableEq Prov] [DecidableEq Extra] [DecidableEq MachineKind] :

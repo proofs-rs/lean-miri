@@ -67,7 +67,6 @@ fn main(){
             'Ok(true)|[4]|Some(1)', 'Err("stop")|[4]|Some(0)',
             'Ok(true)|[9, 10]|Some(1)', 'Err("stop")|[9]|Some(1)',
         ])
-        # Lean examples exercise the same paths and check retained mutation/order.
         subprocess.run(['.elan/bin/lake', 'env', 'lean', 'MiriTests/Step/Driver.lean'],
                        cwd=ROOT, env={**__import__('os').environ, 'ELAN_HOME': str(ROOT/'.elan')}, check=True)
 

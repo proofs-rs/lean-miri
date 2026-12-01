@@ -117,7 +117,6 @@ def core [DecidableEq K] (h : Hooks K U C E Other) (choice : C)
       let layout ← h.usizeLayout choice
       unless layout.layout.isSized && layout.layout.size == h.access.runtime.pointerOffset do
         throw (.invalidProgram "Miri shim usize compiler layout")
-      -- rustc Scalar::from_target_usize uses the target pointer offset width.
       let scalar ← lift (Scalar.fromUInt (BitVec.ofNat 128 value.toNat) h.access.runtime.pointerOffset |>.mapError ScalarOps.scalarError)
       writeScalar h choice layout scalar dest
     writeBool := fun value dest => do

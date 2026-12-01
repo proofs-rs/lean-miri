@@ -9,8 +9,6 @@ private def must (value : Except String A) : IO A :=
 private def check (condition : Bool) (message : String) : IO Unit :=
   unless condition do throw (IO.userError message)
 private def queries : AllocationImage.Queries := {
-  -- These are explicit facts of mir_features.rs's local static declarations;
-  -- the image supplies the successful compiler initializer query result.
   staticInfo := fun source => do
     unless source.definitionPath == "STATIC_DATA" || source.definitionPath == "STATIC_REF" ||
         source.definitionPath == "VTABLE_ROOT" do

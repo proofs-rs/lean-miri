@@ -259,7 +259,6 @@ theorem actionPre_initializeAllocation (config : PlaceMachine.AllocationConfig K
   unfold initializeAllocationPre
   unfold PlaceMachine.initializeAllocation actionPre machinePre
   simp only [bind, Bind.bind, EStateM.bind]
-  -- The lifted actions operate only on the machine component of the state.
   unfold PlaceMachine.allocationMachine
   cases diagnostic : config.diagnostic id size align state.machine
   case error error failed => rfl

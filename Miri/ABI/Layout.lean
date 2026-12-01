@@ -49,7 +49,6 @@ def validate : FieldsShape → Except LayoutError Unit
       for index in order do
         if index >= offsets.size || seen.contains index then throw .invalidMemoryOrder
         seen := seen.push index
-      -- The source promises an increasing-offset permutation.
       let mut previous : UInt64 := 0
       for index in order do
         match offsets[index]? with

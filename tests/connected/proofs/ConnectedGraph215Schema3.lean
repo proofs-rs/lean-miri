@@ -373,7 +373,6 @@ private def exploreConnected [DecidableEq OuterState] {Callback : Type}
     report := {report with processed := report.processed + 1}
     if report.processed % 100 == 0 then
       dbg_trace s!"PROGRESS processed={report.processed};queue={queue.size};unique={report.uniqueStates};merges={report.mergedStates};state_eq_checks={report.stateEqChecks}"
-    -- Hashing selects a bucket only. Every positive merge uses actual Eq.
     if node.inputs.isEmpty then
       let inactivePcs := node.state.machine.user.registry.inactive.map fun entry =>
         (reprStr entry.thread, entry.stack.currentFrame?.map fun frame =>
@@ -398,8 +397,6 @@ private def exploreConnected [DecidableEq OuterState] {Callback : Type}
       inputs := used ++ node.inputs
       policy := .boundedDiagnostic 65536 4096}
     let replayState := choiceAccess.put node.state replayTape
-    -- Diagnostic execution proposes a complete finite input sequence only.
-    -- The graph edge itself is a separate strict execution from the saved state.
     let probe := Input.EvalRunConstruction.runUntilTerminal loop 1 [()] replayState
     let probeTape := choiceAccess.get (stateFromRun probe)
     let proposedEvents := probeTape.events.extract preTape.events.size probeTape.events.size
@@ -417,7 +414,6 @@ private def exploreConnected [DecidableEq OuterState] {Callback : Type}
     let nodeLine := s!"node={nodeNumber};path={node.path};prefix={reprStr node.inputs};status={status};events={eventText}"
     report := {report with nodeLines := report.nodeLines.push nodeLine}
 
-    -- A mismatch is an unresolved harness obligation, never an accepted edge.
     if decide (newEvents ≠ proposedEvents) || afterTape.generatedChoices != preTape.generatedChoices then
       let mismatch := s!"node={nodeNumber};strict_replay_mismatch;status={status};probe_status={runStatus probe}"
       report := {report with unresolvedLines := report.unresolvedLines.push mismatch}
@@ -626,8 +622,6 @@ private def runScLitmusPure [DecidableEq OuterState] (contents : String) (nodeBu
             (hostProcess.handleAbnormalTermination (ExecutionStateTransport.inward state)) }
         let loop := Input.EvalRunConstruction.hooksFromSource
           sourceLeaves.hostConfiguration callbacks hooks.main configs limits choiceAccess clock durationSince process
-        -- Preserve the equality regressions alongside the retained graph consumer.
-        -- These assertions test exact equality, independently of graph completion.
         let stateSelfEq := decide (afterCallbacks = afterCallbacks)
         let rebuiltState := {afterCallbacks with machine :=
           {afterCallbacks.machine with threads := afterCallbacks.machine.threads}}

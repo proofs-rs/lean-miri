@@ -38,8 +38,6 @@ pub(super) enum Role { Sync, Async, ProxyAsync }
 pub(super) struct Auxiliary {
     pub owner_body: u64,
     pub role: Role,
-    // source.instance can be the resume Item for async/proxy bodies. It must
-    // never be used as an executable-body pool key (drop.rs:258,350).
     pub source_kind: pool_instance::InstanceKind,
     pub body: pool_body::Body,
 }
@@ -87,8 +85,6 @@ pub(super) fn capture<'tcx>(tcx: TyCtxt<'tcx>, context: &mut ExportContext<'tcx>
     };
     let by_move_owner = match instance.def {
         ty::InstanceKind::Item(def) if def != definition => {
-            // Instance::resolve uses this compiler query for the synthetic
-            // by-move body of a by-reference coroutine closure.
             if tcx.def_kind(def) != rustc_hir::def::DefKind::SyntheticCoroutineBody
                 || body.source.instance != instance.def
                 || args.as_coroutine().kind_ty().to_opt_closure_kind() != Some(ty::ClosureKind::FnOnce)
@@ -119,13 +115,8 @@ pub(super) fn capture<'tcx>(tcx: TyCtxt<'tcx>, context: &mut ExportContext<'tcx>
         || variant_fields.iter().chain(storage_conflicts.iter()).flatten().any(|index| *index >= field_tys.len()) {
         return export_failure("coroutine coverage", "compiler layout indices/dimensions disagree");
     }
-    // Serialize all actual auxiliary MIR, not merely its presence. Canonical
-    // DropGlue/FutureDropPoll remains separately supplied by instance_mir.
     let mut auxiliary = |value: &Option<rustc_middle::mir::Body<'tcx>>, role| -> Result<Option<usize>, String> {
         let Some(value) = value else { return Ok(None) };
-        // Raw auxiliary snapshots are captured inside StateTransform, before
-        // the pass manager advances Analysis(PostCleanup) to Runtime(Initial).
-        // Sync drop explicitly advances its own phase (drop.rs:236–241).
         use rustc_middle::mir::{MirPhase as M, AnalysisPhase as A, RuntimePhase as R};
         let valid_phase = match role {
             Role::Sync => matches!(value.phase, M::Runtime(R::Initial)),
@@ -134,8 +125,6 @@ pub(super) fn capture<'tcx>(tcx: TyCtxt<'tcx>, context: &mut ExportContext<'tcx>
         if !valid_phase {
             return export_failure("coroutine coverage", "unexpected auxiliary snapshot phase");
         }
-        // Check executable forms without pretending the metadata snapshot is
-        // already the separately optimized canonical shim.
         for block in value.basic_blocks.iter() {
             use rustc_middle::mir::TerminatorKind as T;
             if matches!(block.terminator().kind, T::Yield {..} | T::CoroutineDrop | T::FalseEdge {..} | T::FalseUnwind {..}) {

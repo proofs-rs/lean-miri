@@ -38,7 +38,6 @@ private def word (h : Host S) (value : Nat) : EStateM StepError S Nat := do
   unless value < 2^h.hostBits do invalid "native host usize arithmetic overflow"
   pure value
 private def normalized (h : Host S) (layout : Layout) : EStateM StepError S Layout := do
-  -- std::alloc::Layout's unsafe-call domain, not Rust program UB.
   unless layout.align != 0 && layout.align &&& (layout.align-1) == 0 do
     invalid "native allocator requires a valid power-of-two host Layout alignment"
   let rounded := ((layout.size+layout.align-1)/layout.align)*layout.align
@@ -52,8 +51,6 @@ private def hugeSize (h : Host S) (state : Storage) (layout : Layout) : EStateM 
   if state.pageSize == 0 then invalid "native allocator page size is zero"
   let size ← word h (((layout.size+state.pageSize-1)/state.pageSize)*state.pageSize)
   let align := max layout.align state.pageSize
-  -- strict_div is checked integer division, not exact-divisibility checking.
-  -- Its divisor was checked nonzero above.
   word h ((size/state.pageSize + (align/state.pageSize-1))*state.pageSize)
 private def isHuge (state : Storage) (layout : Layout) : Bool :=
   layout.align > state.pageSize/2 || layout.size >= state.pageSize/2

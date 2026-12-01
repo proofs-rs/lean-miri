@@ -123,7 +123,6 @@ def calculate (target : RuntimeTargetDataLayout) (repr : ReprOptions)
         unadjustedAbiAlign := unadjusted
         reprC := repr.c
         randomizationSeed := seed }
-    -- Failure of a speculative niche arrangement leaves the tagged arrangement.
     let nicheLayout := match nicheLayout with | .ok layout => layout | .error _ => none
 
     let necessary := (Array.finRange variants.size).filterMap fun i =>

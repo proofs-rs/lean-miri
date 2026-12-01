@@ -404,7 +404,6 @@ def eval [PointerProvenance P] (h : IntrinsicHooks P S C V) (choice : C) (name :
       let result ← ScalarOps.binary h.scalarOps choice .Div left right
       h.writeImmediate choice result.imm dest
     else
-      -- Keep the canonical overflowing result-layout query performed by binary_op.
       let result ← ScalarOps.binary h.scalarOps choice
         (if name == "saturating_add" then .AddWithOverflow else .SubWithOverflow) left right
       let (value, overflow) ← liftResult (result.imm.toScalarPair |>.mapError ScalarOps.immediateError)

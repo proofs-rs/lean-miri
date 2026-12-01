@@ -4,7 +4,6 @@ repo_root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 cd "$repo_root"
 export ELAN_HOME="${ELAN_HOME:-$repo_root/.elan}"
 export CARGO_HOME="${CARGO_HOME:-$repo_root/.cargo}"
-# Fixture exports use the same pinned Miri std metadata as reference runs.
 export MIRI_SYSROOT="${MIRI_SYSROOT:-$repo_root/scratch/lake/miri-sysroot}"
 export RUSTUP_HOME="${RUSTUP_HOME:-$repo_root/.rustup}"
 toolchain="$RUSTUP_HOME/toolchains/miri-exporter-8eb778d04094"

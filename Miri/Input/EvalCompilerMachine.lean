@@ -23,8 +23,6 @@ def functions
     registry := fun user => user.payload.payload.user.functions
     putRegistry := fun user value => {user with payload := {user.payload with payload :=
       {user.payload.payload with user := {user.payload.payload.user with functions := value}}}}
-    -- Root tag allocation occurs in FunctionPointers.rootPointer first. Address
-    -- choice is then sampled exactly at this operation, preserving that effect.
     adjustRootPointer := fun id tag => do
       let address ← ExecutionAddressChoices.addrFromAllocId EvalCoreMachine.tape pointers id (some .other)
       pure (Pointer.new (Provenance.concrete id tag) (Size.ofBytes address))}

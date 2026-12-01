@@ -79,7 +79,6 @@ def emulate (h : Hooks S Place H D O E HM Os B I) (name : String) (abi : FnAbi M
   if #["__errno_location","__libc_current_sigrtmin","__libc_current_sigrtmax"].contains name then
     legacy h name abi args 0
     if name == "__errno_location" then h.signatures.foreign.writePointer (← IoError.lastErrorPlace h.errors).mplace.ptr dest
-    -- Literal Miri machine.rs SIGRTMIN=34, SIGRTMAX=42, not host signal values.
     else h.writeInt (if name == "__libc_current_sigrtmin" then 34 else 42) dest
     return some .NeedsReturn
   return none

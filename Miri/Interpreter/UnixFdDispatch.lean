@@ -66,7 +66,6 @@ private def arg (args : Array A) (index : Nat) : M S A :=
 
 def dispatch (h : Hooks S H D O E Meta P) (name : String) (abi : FnAbi Miri.MIR.TyId)
     (args : Array (OpTy Provenance)) (dest : MPlaceTy Provenance) : M S ForeignItems.EmulateItemResult := do
-  -- Unix foreign_items polls before *any* name dispatch with communication on.
   if h.file.fd.communicate then h.pollAndUnblockZero
   let some operation := parse name | return .NotSupported
   let (args,tail) ← checked h operation name abi args

@@ -27,7 +27,6 @@ instance : ToString AlignError where
         s!"Size.alignTo: {size.bytes} + {mask} does not fit in u64"
 
 structure Align where
-  /- Same representation as rustc_abi: the exponent of the power of two. -/
   pow2 : Nat
   deriving DecidableEq, Repr
 

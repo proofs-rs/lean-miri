@@ -56,8 +56,6 @@ def addrFromAllocId (h : Hooks K U) (id : AllocId)
     thread := UInt32.ofNat (← get).machine.threads.activeThread.toNat }
   let external ← if state.addressMode != .managed && info.kind != .typeId && info.live then
       pure (some (← h.externalAddress id info)) else pure none
-  -- Native address acquisition may install prepared backing in this same
-  -- source address state. Cache against the updated state, retaining ownership.
   let current ← addresses
   let result := current.addrFromAllocId id (some info) choice ⟨external⟩
   let assignment ← finish h result
@@ -245,7 +243,6 @@ def symbolicAlignment (symbolic : Bool) (kind : AllocationKind)
   let bytes ← required.bytes
   if distance % bytes == 0 then return none
   let actual := Align.maxAlignedFactor (Size.ofBytes distance)
-  -- A failing distance has fewer trailing zeroes than the required alignment.
   let _ ← actual.bytes
   return some ⟨actual, required⟩
 

@@ -297,8 +297,6 @@ private def runTraitUpcastPure (contents : String) (pageSize : UInt64)
     | .ok value => pure value
     | .error reason => throw s!"target geometry failed: {reprStr reason}"
   let sourceLeaves := sourceLeaves prepared.dummySpan geometry pageSize numCpus hostPid mathHost
-  -- Timezone comparisons opt into the pinned pure provider and communication
-  -- solely because localtime_r explicitly requires no isolation upstream.
   let sourceLeaves := if timezone then
     {sourceLeaves with
       hostConfiguration := {sourceLeaves.hostConfiguration with communicate := true}
@@ -361,8 +359,6 @@ private def runTraitUpcastPure (contents : String) (pageSize : UInt64)
   let (initial, trace) ← match creation with
     | .ok state trace => pure (state, trace)
     | .error error _ => throw s!"canonical source machine construction failed: {reprStr error}"
-  -- Isolated mode consumes new+drop; timezone mode must consume new+one real
-  -- monotonic observation. Its drop hook and every later clock read reject.
   unless trace.cursor == 2 do throw s!"host initialization replay incomplete: {trace.cursor}"
   let some root := (compiler.program.rootDefinitionId 0).toOption
     | throw "prepared source export does not identify root miri_start"

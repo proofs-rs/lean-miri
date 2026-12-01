@@ -51,8 +51,6 @@ def beforeDeallocation (h : DeallocationHooks K User Payload)
     (allocation : Allocation Provenance BorrowTree) (id : AllocId)
     (provenance : ProvenanceExtra) (size : Size) (align : Align) (kind : MemoryKind K) :
     PlaceMachine.MachineM K User Unit := do
-  -- MemoryLifecycle has already removed the allocation and synchronized that
-  -- authoritative successor into this machine view before entering the hook.
   h.diagnostic id
   let (machine,result) := MachineHooks.memoryRaceAccess (← get) id ⟨Size.ZERO,size⟩ (some .Deallocate) .Read
   set machine

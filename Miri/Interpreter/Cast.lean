@@ -313,7 +313,6 @@ def cast [PointerProvenance P] (h : CastHooks P S C V) (choice : C) (fuel : Nat)
   | .FloatToFloat | .FloatToInt =>
     let value ← h.readImmediate choice source
     let .floating _ ← h.typeInfo choice value.layout.ty | invalid "float cast source type is not float"
-    -- Source converts the input float payload before matching destination kind.
     let bits ← FloatOps.readBits h.floatOps choice value
     let scalar ← match ← h.typeInfo choice target.ty with
       | .floating format => do

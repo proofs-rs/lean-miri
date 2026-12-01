@@ -43,9 +43,6 @@ def main (args : List String) : IO Unit := do
     renderResult (secondProvider.primitiveLayout "usize"))
     "provider primitive result diverged from its requested runtime"
 
-  -- Give the provider a nested facts context from another source whose runtime
-  -- has missing query evidence. The provider's own primitive source remains
-  -- source2, and its query must preserve that result/error boundary.
   let missingCallerPrimitives := { firstProvider.runtime.source.queries.primitives with
     callerLocationType := none }
   let missingCallerQueries := { firstProvider.runtime.source.queries with

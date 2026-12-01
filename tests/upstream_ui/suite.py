@@ -152,8 +152,6 @@ def discover(sources=SOURCES):
                          for r in (value or '').split()]
             for revision in revisions or ['']:
                 case = Case(path.relative_to(sources).as_posix(), revision)
-                # ui_test::Comments::for_revision emits base settings first,
-                # then revision groups; source line order alone is incorrect.
                 active = [(key, (value or '').split(' #', 1)[0].strip())
                           for _, selector, key, value in sorted(directives, key=lambda row: (row[1] is not None, tuple(row[1].split(',')) if row[1] else (), row[0]))
                           if applies(selector, revision)]
@@ -237,16 +235,12 @@ CATEGORIES = [
     ('use_after_free', r'has been freed|use.after.free|deallocated', r'PointerUseAfterFree|useAfterFree|alreadyDead|alreadyDeallocated|deadAllocation|deallocated|use.after.free'),
     ('bounds', r'out.of.bounds|outside.*allocation|bytes? from the (?:end|beginning)|beyond.*bounds|in.bounds|at or beyond the end|before the beginning', r'outOfBounds|out.of.bounds|pointerOutOfBounds|PointerOutOfBounds|bounds'),
     ('deallocation_layout', r'incorrect layout on deallocation:', r'deallocation: (?:Miri\.Memory\.)?MemoryLifecycleError\.layoutMismatch\b'),
-    # The pinned extern-static check rejects size OR alignment exceeding the backing.
     ('extern_static_layout', r'extern static `[^`]+` has been declared as `[^`]+` with a size of [0-9]+ bytes and alignment of [0-9]+ bytes, but (?:the exported static with that name has|Miri emulates it via an extern static shim with) a size of [0-9]+ bytes and alignment of [0-9]+ bytes', r'(?-i:^(?:extern static `[^`]+` declaration exceeds backing size or alignment|Miri\.Interpreter\.StepError\.undefinedBehavior "extern static `[^`]+` declaration exceeds backing size or alignment")$)'),
     ('alignment', r'alignment|aligned', r'misaligned|alignment|Misaligned'),
     ('tb_write', r'write access through .* is forbidden', r'Tree Borrows write access:.*(?:ChildAccessForbidden|ProtectedDisabled|NoValidExposedReferences)'),
     ('tb_read', r'read access through .* is forbidden', r'Tree Borrows read access:.*(?:ChildAccessForbidden|ProtectedDisabled|NoValidExposedReferences)'),
     ('tb_deallocate', r'deallocation through .* is forbidden', r'Tree Borrows deallocation:.*(?:ProtectedDealloc|AccessFailure)'),
     ('tb_reborrow', r'reborrow through .* is forbidden', r'Tree Borrows reborrow:.*(?:ChildAccessForbidden|ProtectedDisabled|NoValidExposedReferences)'),
-    # Pinned interpret/memory.rs::check_and_deref_ptr raises DanglingIntPointer
-    # on resolution failure; Access.checkAndDerefPtr preserves this typed cause. Nonzero decimal addresses correspond to Miri's no-provenance
-    # cause; zero remains subject to the separate null-pointer oracle.
     ('no_provenance', r'no provenance', r'DanglingIntPointer|dangling pointer|has no provenance|(?<![\w.])(?-i:Miri\.Memory\.AccessError\.danglingIntegerPointer) [1-9][0-9]*(?=[\s),}\]]|$)'),
     ('assume', r'`assume` called with `false`', r'assume called with false'),
     ('float_to_int', r'`float_to_int_unchecked`.*cannot be represented', r'float_to_int_unchecked value cannot be represented'),
@@ -288,7 +282,6 @@ CATEGORIES = [
     ('data_race', r'Data race', r'DataRace|data race'),
     ('division_zero', r'divis(?:ion|or).*zero|dividing by zero|remainder.*zero', r'divisionByZero|remainderByZero|division by zero|remainder.*zero'),
     ('overflow', r'overflow', r'overflow|Overflow'),
-    # A niched-variant write failure is distinct from an invalid enum read.
     ('niched_variant_write', r'trying to set discriminant .* to the niched variant, but the value does not match', r'(?-i:^InvalidNichedEnumVariantWritten$|"InvalidNichedEnumVariantWritten"$)'),
     ('invalid_discriminant', r'discriminant|enum tag|enum value has invalid tag', r'discriminant|Discriminant|enumTag|\bInvalidTag\((?:outside valid range|untagged variant encoded in niche)\)'),
     ('invalid_function', r'function pointer|not pointing to a function', r'functionPointer|function pointer|FunctionPointer'),
@@ -298,11 +291,8 @@ CATEGORIES = [
 
 
 def category_reference(text):
-    # The invalid-value diagnostic can also say 'expected a boolean/character'.
-    # The uninitialized-memory cause takes precedence over that expected type.
     if re.search(r'\b(?:encountered uninitialized|uninitialized (?:memory|data|bytes|value)|memory is uninitialized)\b', text, re.I):
         return 'uninitialized'
-    # Vtable validity is specific even when its malformed metadata is null.
     if re.search(r'\b(?:expected a vtable pointer|using null pointer as vtable pointer but it does not point to a vtable)\b', text, re.I):
         return 'invalid_vtable'
     for name, reference, _ in CATEGORIES:
@@ -327,7 +317,6 @@ def reference_profile_differences(case, sidecar):
     ref = sidecar.get('reference', sidecar)
     config = ref.get('config', {})
     differences = profile_differences(runtime_profile(case.runtime_flags), config)
-    # same_tcx requires an actual boolean, as in the acceptance oracle.
     if config.get('same_tcx') is not True:
         differences['same_tcx'] = {'expected': True, 'actual': config.get('same_tcx'),
                                    'missing': 'same_tcx' not in config}

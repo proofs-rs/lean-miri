@@ -86,6 +86,5 @@ def onMemoryAccess (h : AccessHooks S T) (allocation : AllocId)
         range.start.bytes.toNat < start.bytes.toNat + size.bytes.toNat) then
       obj.onAccess kind
       if kind == .write && obj.deleteOnWrite then deletions := deletions.push range.start
-  -- All callbacks run before any removals. Failure preserves every entry.
   for offset in deletions do h.remove allocation offset
 end Miri.Concurrency.SyncObject

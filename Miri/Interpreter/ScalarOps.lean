@@ -55,7 +55,6 @@ private def toInteger [PointerProvenance Prov] (value : RvalueImmTy Prov)
     (kind : IntegerKind) : RvalueM S IntegerValue := do
   let scalar ← toScalar value
   let scalar ← liftResult (scalar.toScalarInt.mapError scalarError)
-  -- ImmTy::to_scalar_int checks the scalar's size against its typed layout.
   let _ ← liftResult (scalar.toBits value.layout.layout.size |>.mapError scalarIntError)
   return ⟨scalar, ⟨value.layout.layout.size, kind⟩⟩
 

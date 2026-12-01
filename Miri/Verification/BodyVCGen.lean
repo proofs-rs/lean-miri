@@ -44,8 +44,6 @@ def loadProgram (input : Miri.Input.ExecutionInput) (rootIndex : Nat) : Except S
   let multiplicities : Std.HashMap CallInstance Nat := prepared.bodies.foldl (fun counts body =>
     counts.insert body.fnInstance (counts[body.fnInstance]?.getD 0 + 1)) {}
   let bodies := prepared.bodies.filterMap fun body =>
-    -- Validate ownership through the same loader after checking uniqueness
-    -- once for the entire table, avoiding a full rescan for each body.
     if multiplicities[body.fnInstance]? = some 1 then
       (Miri.Input.CallResolution.loadedBodyOfInstance
         { prepared with bodies := #[body] } body.fnInstance).toOption

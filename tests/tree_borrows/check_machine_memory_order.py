@@ -94,8 +94,6 @@ def main() -> None:
         "hooks.syncOnAccess", "hooks.recordDeallocatedSpan", "hooks.freeAllocId",
     ])
 
-    # The source tracker dispatches Tree Borrows for each operation; the Lean
-    # caller uses the matching BorrowTree range/access entry points.
     order("AllocState::before_memory_read", body(
         tracker, "pub fn before_memory_read<'tcx>(", "    pub fn before_memory_write<'tcx>("), [
             "AllocState::TreeBorrows(tb)", "before_memory_access",

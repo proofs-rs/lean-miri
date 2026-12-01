@@ -44,7 +44,6 @@ private def initOnceObject (h : Hooks S R) (ref : R) : SyncObject.Object S (Payl
       throw (.undefinedBehavior "access of INIT_ONCE forbidden while queue non-empty") }
 private def futexObject (ref : R) : SyncObject.Object S (Payload R) := {
   payload := .futex ref
-  -- Exact source `impl SyncObj for WindowsFutex {}` defaults.
   deleteOnWrite := false
   onAccess := fun _ => pure () }
 
@@ -124,7 +123,6 @@ def waitOnAddress (h : Hooks S R) (pointer compare size timeout : OpTy Provenanc
       match kind with
       | .Ready => (rt h).writeScalar 1 dest
       | .TimedOut => h.lastError .timeout; (rt h).writeScalar 0 dest) (some (.windowsAddress dest))
-  -- Source writes 1 even after blocking. Timeout callback overwrites it later.
   (rt h).writeScalar 1 dest
 
 def wakeByAddress (h : Hooks S R) (pointer : OpTy Provenance) (all : Bool) : M S Unit := do

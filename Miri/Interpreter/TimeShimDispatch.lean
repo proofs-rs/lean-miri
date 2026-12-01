@@ -84,7 +84,6 @@ def dispatch (h : Hooks S H Y Z T) (name : String) (abi : FnAbi Miri.MIR.TyId)
     (args : Array (OpTy Provenance)) (dest : MPlaceTy Provenance) : M S ForeignItems.EmulateItemResult := do
   let some operation := parse name | return .NotSupported
   let request := signature operation
-  -- Platform-specific name checks precede ABI checks as in source dispatch.
   if mach operation then
     if h.time.os != "macos" then return .NotSupported
   else if request.systemAbi then

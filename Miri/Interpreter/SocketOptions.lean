@@ -62,7 +62,6 @@ def setGeneric (h : Hooks S F E I) (socket : F) (option : Int32) (pointer : Poin
     let place := h.address.ptrToPlace pointer layout
     let enabled ← h.readI32 (← h.address.field place "l_onoff")
     let seconds ← h.readI32 (← h.address.field place "l_linger")
-    -- Rust then_some eagerly converts the duration even with enabled=false.
     if seconds < 0 then throw (.invalidProgram "linger duration cannot convert u64")
     let duration : Clock.Duration := ⟨seconds.toUInt32.toUInt64,0,by decide⟩
     return ← setHost h socket .linger (.linger (if enabled != 0 then some duration else none))

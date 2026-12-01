@@ -30,7 +30,6 @@ private def visit (firstParent : UniIndex) : BorrowTree.TreeLocationAccessAtResu
   let (tree, location) := fixture firstParent
   tree.performTreeAccessAt location (some root) .Write {} .VisitChildrenOfAccessed bytes
 
--- Each foreign child loses its exposure, and each delta reaches the root.
 #eval show IO Unit from do
   let after := visit root
   unless decide (after.status = none ∧
@@ -39,8 +38,6 @@ private def visit (firstParent : UniIndex) : BorrowTree.TreeLocationAccessAtResu
       after.location.exposedCache.nodes.get last = some ⟨0, 0⟩) do
     throw (IO.userError "The normal visit did not propagate both exposure deltas to the root")
 
--- The first child's cache delta is visible on failure. The second child's
--- cache remains at its initial value, even though its permission is written.
 #eval show IO Unit from do
   let after := visit missing
   unless decide (after.status = some (.CacheFailure bytes (.MissingNode missing)) ∧
@@ -50,7 +47,6 @@ private def visit (firstParent : UniIndex) : BorrowTree.TreeLocationAccessAtResu
       (after.location.perms.get last).map Tree.LocationState.permission = some .Disabled) do
     throw (IO.userError "The failed cache visit did not preserve the partial location")
 
--- The cycle is reported after the two permitted visits to a size-one map.
 example :
     ({} : ExposedCache).updateExposurePre
       (({} : UniValMap TreeNode).insert root (exposedChild BorTag.one root)) root

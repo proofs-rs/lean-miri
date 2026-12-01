@@ -154,7 +154,6 @@ def load (h : AtomicAccessHooks P S C V) (choice : C) (place : V)
 
 def store (h : AtomicAccessHooks P S C V) (choice : C) (place : V)
     (value : RvalueImmTy P) (ordering : Concurrency.AtomicOrdering) : RvalueM S Unit := do
-  -- machine.rs extracts val.to_scalar before converting store ordering.
   let value ← scalar value
   let ordering ← convertOrdering (AtomicWriteOrd.ofOrdering ordering)
   let location ← access h choice place .store
@@ -194,7 +193,6 @@ def rmw [PointerProvenance P] (h : AtomicAccessHooks P S C V) (choice : C) (plac
 def compareExchange [PointerProvenance P] (h : AtomicAccessHooks P S C V) (choice : C)
     (place : V) (expected newValue : RvalueImmTy P) (weak : Bool)
     (success failure : Concurrency.AtomicOrdering) : RvalueM S (Memory.Scalar P × Bool) := do
-  -- new.to_scalar precedes ordering conversion at machine.rs boundary.
   let newValue ← scalar newValue
   let success := AtomicRwOrd.ofOrdering success
   let failure ← convertOrdering (AtomicReadOrd.ofOrdering failure)
@@ -212,10 +210,6 @@ def compareExchange [PointerProvenance P] (h : AtomicAccessHooks P S C V) (choic
     if raceDetecting h (← get) then
       dispatch h location fun state threads => atomicRmwState state threads location.range success old newValue
   else
-    -- Miri runs this tail whenever a vector-clock backend exists, even after
-    -- the single-thread fast path disables race detection. In that state the
-    -- validation transition is a no-op, but SeqCst bookkeeping and an existing
-    -- weak-memory buffer's latest-read metadata still belong to the operation.
     if (h.getGlobal (← get)).isSome then
       dispatch h location fun state threads => atomicCompareExchangeFailureState state threads location.range failure
   pure (old, succeeds)

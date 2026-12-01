@@ -48,8 +48,6 @@ theorem release_empty [DecidableEq K]
   change {machine with borrowTracker := some tracker} = machine
   rw [← tracked]
 
--- Proof automation for the two private source helpers; no replacement
--- callback or unchecked execution is introduced. Uniqueness is checked.
 open Lean Elab Tactic in
 elab "unfold_relevance_helper " suffix:str : tactic => do
   let names := (← getEnv).constants.toList.filterMap fun (name, _) =>

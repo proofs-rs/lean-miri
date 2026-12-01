@@ -137,7 +137,6 @@ def emulate (h : CoreHooks P S D MD B I HostPath) (name : String) (abi : FnAbi T
     let pointer ← f.readPointer (← arg args 0)
     let parent ← h.readU8 (← arg args 1)
     let bytes ← h.readByteSlice (← h.readImmediate (← arg args 2))
-    -- namePointer must use source from_utf8_lossy when its diagnostic name is stored.
     h.namePointer pointer parent bytes
   else if name == "miri_static_root" then
     let (id,offset) ← allocation h (← f.readPointer (← arg args 0)) false

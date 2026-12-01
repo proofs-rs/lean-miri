@@ -78,8 +78,6 @@ def visit (views : Views User Os R Payload H D O)
   roots := roots.envVars (views.environment user)
   roots := visitDirectories roots (views.directories user)
   roots := visitFiles roots (views.descriptors user) (views.ownership user)
-  -- Source AllocExtra::visit belongs to actual live allocations, not leftover
-  -- registry slots from an already removed allocation's failing deallocation.
   let registry := views.extras user
   let registry := {registry with allocations := registry.allocations.filter fun entry =>
     state.machine.memory.live.contains entry.1}
@@ -89,8 +87,6 @@ def visit (views : Views User Os R Payload H D O)
   for pointer in #[entry.argc,entry.argv,entry.commandLine] do
     if let some pointer := pointer then roots := roots.strictPointer pointer
   roots := roots.externStatics (views.externStatics user)
-  -- Source intentionally ignores static_roots (leak reporting), blocked/TLS
-  -- callbacks, sync objects, readiness closures, caches and host-only fields.
   return roots
 
 /-- The lawful address lens points at the SAME canonical address and symbolic

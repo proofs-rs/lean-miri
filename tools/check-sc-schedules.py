@@ -35,7 +35,6 @@ def main():
     closure_before = source_closure(ROOT)
     orders = set()
     try:
-        # Fixed original budget. No seed search beyond these twelve executions.
         for seed in range(12):
             log = run / f'seed-{seed:02d}.log'
             result = run_guarded([lake, 'env', 'lean', '--run', 'tests/connected/ScSchedules.lean', str(raw), str(seed)],

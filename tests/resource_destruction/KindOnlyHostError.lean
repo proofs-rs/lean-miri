@@ -4,7 +4,6 @@ open Miri.ABI Miri.Memory Miri.Interpreter
 
 namespace KindOnlyHostErrorTest
 
--- These equalities hold for every kind, not just WouldBlock.
 example (kind : IoError.ErrorKind) : (NativeRunnerError.fromKind kind).kind = kind := rfl
 example (kind : IoError.ErrorKind) : (NativeRunnerError.fromKind kind).raw = none := rfl
 example (kind : IoError.ErrorKind) : (NativeRunnerError.fromKind kind).payload = () := rfl
@@ -14,7 +13,6 @@ private def unavailable (message : String) : EStateM StepError Unit A :=
 private def hooks : IoError.Hooks Unit Unit := {
   family := .unix, os := "linux", hostUnix := true
   hostErrno := fun _ => unavailable "host errno must not be queried for a simple-kind error"
-  -- Deliberately non-OS sentinel: proves the table consumes its target leaf.
   libc := fun name =>
     if name == "EWOULDBLOCK" then
       match Scalar.fromInt 1234 (Size.ofBytes 4) with
@@ -42,17 +40,12 @@ private def check : IO Unit := do
   match IoError.hostErrorToErrnum hooks (NativeRunnerError.fromKind .Other) () with
   | .error (.unsupported "unsupported host io error") _ => pure ()
   | _ => throw (IO.userError "unmapped kind became a successful errno")
-  -- ErrorKind::Unsupported is a guest error kind, not permission to invent an errno.
   match IoError.hostErrorToErrnum hooks (NativeRunnerError.fromKind .Unsupported) () with
   | .error (.unsupported "unavailable target constant ENOSYS") _ => pure ()
   | _ => throw (IO.userError "missing target errno evidence was accepted")
   match hooks.hostFromRaw 11 () with
   | .error (.unsupported "raw host conversion remains unsupported") _ => pure ()
   | _ => throw (IO.userError "raw host conversion became available")
-  -- A transcript error with raw errno is not a simple-kind error. Even when
-  -- its kind has an available target sentinel, an absent real host errno
-  -- table must stop conversion before falling back to that sentinel. The
-  -- number here is synthetic input data, not a claimed host errno constant.
   let observed : HostStdio.Error := ⟨.WouldBlock, some 11⟩
   match IoError.hostErrorToErrnum hooks observed.toHost () with
   | .error (.unsupported "host errno must not be queried for a simple-kind error") _ => pure ()

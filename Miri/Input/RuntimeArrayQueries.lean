@@ -79,9 +79,6 @@ def validityHooks (access : Access S) (base : ValidityVisitor.Hooks P S C E Fn A
     isFreeze := fun choice ty => do
       let world := access.get (← get)
       if world.entries.any (·.value.ty == ty) then
-        -- Source's trivial-freeze path recurses through constructed arrays
-        -- and accepts primitive scalars/references/pointers. Other element
-        -- families still require the real compiler Freeze query.
         if triviallyFreeze world ty (world.entries.size + world.metadata.source.types.size + 1) then
           pure true
         else base.isFreeze choice ty

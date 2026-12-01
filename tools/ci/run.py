@@ -26,15 +26,12 @@ class Suite:
 
 def suites(lane):
     if lane == 'fresh':
-        # A failing guest must not prevent the other independent checks.
         from fresh_tests import FOCUSED, UPSTREAM_CHECKS
         return [Suite('build', ('bash', 'tools/ci/build.sh'), 7200),
                 Suite('fresh-prepare', ('bash', 'tools/ci/fresh.sh', 'prepare'), 7200),
                 *[Suite(name, ('python3', 'tools/ci/fresh_tests.py', name))
                   for name in ('query-demand', 'runtime-type-closure', 'vtable-cross-crate', *FOCUSED, *UPSTREAM_CHECKS)]]
     if lane == 'regression':
-        # check.sh already contains quick's audit/Python/inventory checks.
-        # Only the two fixture hash manifests are unique to check-quick.sh.
         return [Suite('connected-fixture-hashes', ('bash', '-c',
                       'cd tests/connected/fixtures && sha256sum --check SHA256SUMS && cd current && sha256sum --check SHA256SUMS')),
                 Suite('input-fixture-hashes', ('bash', '-c',
@@ -110,7 +107,6 @@ def stop(child):
         child.wait(timeout=5)
     except subprocess.TimeoutExpired:
         pass
-    # A grandchild can ignore TERM even after its parent exits.
     try:
         os.killpg(child.pid, signal.SIGKILL)
     except ProcessLookupError:
@@ -161,7 +157,6 @@ def run_all(selected, output, metadata, root=ROOT):
         print(f'::group::{suite.name}', flush=True)
         row = execute(suite, output, root)
         rows.append(row)
-        # Preserve completed results even if the job is later interrupted.
         path.write_text(json.dumps(report, indent=2) + '\n')
         print(f"{row['status']}: {suite.name} ({row['seconds']}s); {row['log']}", flush=True)
         if row['status'] != 'passed':

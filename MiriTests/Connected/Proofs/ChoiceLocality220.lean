@@ -3,11 +3,6 @@ import Miri.Interpreter.ExecutionChoices
 open Lean Elab Command Tactic
 open Miri.Interpreter
 namespace ChoiceLocality220
-/- The private demand/consume source mapping and history lemmas below are a
-verifier-local reuse of choice-history206/attempt-049/ChoiceHistory206.lean
-(SHA-256 794b3a59ae03856b2962ca6f32b1f523cc6ea48e5636e95ed2cab2b1e403780b).
-The five public wrapper theorems below call the imported source definitions
-directly. -/
 abbrev Tape := ExecutionChoices.Tape
 abbrev Result (α : Type) := EStateM.Result StepError Tape α
 private def tapeAccess : ExecutionChoices.Access Tape := ⟨id, fun _ tape => tape⟩
@@ -715,10 +710,6 @@ theorem public_bernoulli_erased_history_independent220 (t : Tape)
 #print axioms public_integer_erased_history_independent220
 #print axioms public_bytes_erased_history_independent220
 
-/- The locality skeleton is intentionally stronger than consumed-history
-normalization: it removes the entire supplied word, including its unread tail,
-along with cursor/event bookkeeping, while retaining policy and diagnostic
-state. It is used only to compare one wrapper result at a time. -/
 def localitySkeleton (t : Tape) : Tape :=
   { t with inputs := #[], cursor := 0, events := #[] }
 

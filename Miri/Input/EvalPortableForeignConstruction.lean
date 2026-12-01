@@ -87,8 +87,6 @@ def miriCore [DecidableEq MiriMemoryKind]
     readHostPath := effects.readHostPath
     writeTargetPath := effects.writeTargetPath
     writeHost := effects.writeHost
-    -- These fields are replaced by MiriShimMachine.core below. Reaching one
-    -- would indicate a mismatch in the canonical machine projection.
     threadFromUsize := fun _ => unavailable "Miri thread lookup projection was not installed"
     yieldThread := unavailable "Miri yield projection was not installed"
     symbolicPromise := fun _ _ => unavailable "Miri symbolic-alignment projection was not installed"

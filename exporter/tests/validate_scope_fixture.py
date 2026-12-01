@@ -51,7 +51,6 @@ def validate(document):
 
 
 validate(doc)
-# Unused failures are failures of the complete export contract too.
 for failure in ("supported", "complete", "unsupported", "unknown", "incomplete"):
     invalid = deepcopy(doc)
     invalid["unused_catalog"] = {"status": failure}

@@ -45,9 +45,6 @@ structure HostEffects (S TZ Timestamp : Type) where
 private def lift (value : Except StepError A) : EStateM StepError S A :=
   match value with | .ok result => pure result | .error error => throw error
 
-/- Query the current guest environment on each call, then apply only the
-host's `OsString::into_string` conversion. This mirrors `get_env_var("TZ")`:
-no host process environment lookup is permitted here. -/
 set_option autoImplicit false in
 def guestTimezone {Os S : Type} [DecidableEq Os]
     (environment : EnvVars.Hooks (Option Provenance) Os
@@ -104,8 +101,6 @@ def fromSource [DecidableEq MiriMemoryKind] [DecidableEq Os]
       (State Os R P H D O Aff B Poll Instant System Native Profiler) (Option Clock.Duration))
     (environment : EnvVars.Hooks (Option Provenance) Os
       (State Os R P H D O Aff B Poll Instant System Native Profiler))
-    /- Host `OsString::into_string` conversion only; the value always comes
-    from the canonical guest environment hook above. -/
     (timezoneString : Os → Except Unit String)
     (communicate : Bool)
     (host : HostEffects

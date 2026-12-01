@@ -472,8 +472,6 @@ private def runScLitmusPure (contents : String) (seed : Option UInt64)
             (hostProcess.handleAbnormalTermination (ExecutionStateTransport.inward state)) }
         let loop := Input.EvalRunConstruction.hooksFromSource
           sourceLeaves.hostConfiguration callbacks hooks.main configs limits choiceAccess clock durationSince process
-        -- Verification-only observation at the actual scheduled core step.
-        -- dbg_trace returns its continuation unchanged; all machine hooks remain canonical.
         let tracedLoop := {loop with coreStep := fun choice state => Id.run do
           let world := state.machine.user.user.payload.payload
           dbg_trace s!"sc264_core_step thread={reprStr state.machine.threads.activeThread}; choice_cursor={world.choices.cursor}; frame={reprStr (state.stack.currentFrame?.map fun f => (f.functionInstance, f.location))}"

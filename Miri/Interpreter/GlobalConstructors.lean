@@ -51,7 +51,6 @@ def globalConstructorsOnStackEmpty [PointerProvenance P] (format : ConstructorBi
     match constructors.back? with
     | none => EStateM.set { state with stage := .done }; pure .Pending
     | some (constructor,span) =>
-      -- Pop precedes scalar conversion/function resolution/call, including errors.
       EStateM.set { state with stage := .constructors constructors.pop }
       let scalar ← match constructor.value.toScalar with
         | .ok scalar => pure scalar

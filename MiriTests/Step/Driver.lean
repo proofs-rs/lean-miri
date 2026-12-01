@@ -33,7 +33,6 @@ example : (Step.evalStatement hooks () (stmt (.SetDiscriminant ⟨0, #[]⟩ 0)) 
 example : (Step.evalStatement (hooks true) () (stmt (.SetDiscriminant ⟨0, #[]⟩ 0)) empty).1.machine = [2] := by decide
 example : (Step.evalStatement hooks () (stmt (.PlaceMention ⟨0, #[]⟩)) empty).1.machine = [2] := by decide
 
--- A supplied frame's opaque metadata is irrelevant to driver order.
 def prepared (frame : Frame Unit Unit Unit) (statements : Array Statement)
     (location : FrameLocation := .mir ⟨0, 0⟩) : S :=
   ⟨⟨#[{ frame with location, body := { frame.body with basicBlocks :=

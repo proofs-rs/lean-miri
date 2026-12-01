@@ -33,7 +33,6 @@ private def arg (args : Array A) (index : Nat) : M S A :=
 private def checked (h : Hooks S F I) (operation : Operation) (name : String)
     (caller : FnAbi Miri.MIR.TyId) (args : Array (OpTy Provenance)) : M S (Array (OpTy Provenance)) := do
   if operation != .poll then
-    -- Source deprecated checker: clash FIRST, then convention, variadic, arity.
     h.checkSymbolClash name
     if caller.conv != .C then throw (.undefinedBehavior "epoll shim calling convention mismatch")
     if caller.cVariadic then throw (.undefinedBehavior "epoll shim called with variadic signature")

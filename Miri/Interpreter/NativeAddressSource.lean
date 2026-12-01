@@ -45,9 +45,6 @@ def externalAddress (effects : Effects K U C) (choice : C) (id : AllocId)
   | .dead => throw (.invalidProgram "native address requested for dead allocation")
   | .typeId => throw (.invalidProgram "native address provider received source TypeId zero branch")
   | .liveData =>
-    -- Compiler data/statics enter with Global memory kind. Dynamic allocation
-    -- of the machine Global kind is forbidden by MemoryLifecycle; an ordinary
-    -- local allocation is already in the live map with its retained owner.
     if let some global := machine.memory.findGlobal? id then
       unless global.kind == .memory || global.kind == .static do
         throw (.invalidProgram "native live-data global has non-data compiler identity")

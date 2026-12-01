@@ -23,9 +23,6 @@ private def check (condition : Bool) (message : String) : IO Unit :=
   unless condition do throw (IO.userError message)
 
 def runTests : IO Unit := do
-  -- Every ordered table of up to three rows, with four possible IDs and
-  -- both attribute values. Includes equal/conflicting duplicates, invalid
-  -- suffixes after selected rows, and competing duplicate/bounds failures.
   let alphabet : Array Catalog.RetagQuery := (List.range 4).toArray.flatMap fun id =>
     #[⟨id,false⟩,⟨id,true⟩]
   let mut tables : Array (Array Catalog.RetagQuery) := #[#[]]

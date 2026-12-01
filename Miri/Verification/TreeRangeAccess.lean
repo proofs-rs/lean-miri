@@ -68,7 +68,6 @@ theorem wildcardRootsComplete_iff (tree : BorrowTree) (location : LocationTree)
       RangeVerification.otherRootsContract tree none kind tags mode range none none
         (fun _ => True) (fun _ _ => False) (List.range' 0 tree.roots.size) location := by
   rw [RangeVerification.locationContract_wildcard_eq]
-  -- The failure branch receives only wildcard errors from the ordered roots.
   generalize List.range' 0 tree.roots.size = positions
   induction positions generalizing location with
   | nil => simp

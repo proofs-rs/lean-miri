@@ -27,13 +27,7 @@ pub(super) fn discover<'tcx>(
     if state.str_type.is_none() {
         state.str_type = Some(type_json(context, tcx, tcx.types.str_)?);
     }
-    // This producer never mutates allocation_ids. Inspect only the newly
-    // discovered allocation suffix, retaining completed content probes.
     let original = &context.allocation_ids;
-    // The hex key is the serialized content. Retain one source allocation as
-    // the representative and re-borrow its bytes during the salt probes;
-    // keeping a second Vec for every unique global needlessly duplicates all
-    // immutable string bytes at once.
     let mut contents = BTreeMap::<String, AllocId>::new();
     for index in state.allocations..original.len() {
         let alloc = original.key(index).unwrap();
@@ -75,15 +69,12 @@ pub(super) fn discover<'tcx>(
                 allocation.inspect_with_uninit_and_ptr_outside_interpreter(0..allocation.len());
             let salts = (0..32usize)
                 .map(|salt| {
-                    // The rustc API accepts `Into<Cow<[u8]>>`; borrowing avoids a
-                    // full byte-vector clone for every salt without changing probes.
                     tcx.allocate_bytes_dedup(bytes, salt)
                 })
                 .collect::<Vec<_>>();
             (hex, salts)
         })
         .collect::<Vec<_>>();
-    // No allocation_ref call here: the covered graph is unchanged by probing.
     state.candidates.extend(candidates);
     Ok(())
 }

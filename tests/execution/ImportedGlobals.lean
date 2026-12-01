@@ -68,8 +68,6 @@ private def validateImmediate (value : Immediate CtfeProvenance) (layout : Layou
   | _, _ => throw (.invariant "immediate ABI mismatch")
 
 private def projection (m : Metadata) : ProjectionCx CtfeProvenance := {
-  -- Guarded x86_64 target below: PointerArithmetic::max_size_of_val uses
-  -- isize::MAX. This fixture exercises tuple fields, never index arithmetic.
   target := m.target.base, maxSizeOfVal := Size.ofBytes 9223372036854775807
   isSliceOrStr := fun _ => .ok false
   field := fun parent index => (fieldType m parent index).mapError (fun e => .obligation (reprStr e))
@@ -96,8 +94,6 @@ private def localHooks (m : Metadata) : LocalAccessHooks CtfeProvenance Nat (Lis
   project := fun frame state op elem =>
     let result := localProjectionHook (projection m) frame state op elem
     { result with state := result.state ++ ["project"] }
-  -- This fixture runs the source's disabled debug MIR-type-sanity policy.
-  -- Actual canonical layout and field queries still run independently.
   checkPlaceType := fun frame state _ _ => ⟨frame, state, .ok ()⟩
   runtimeChecks := fun frame state _ => ⟨frame, state, .error (.resolver "runtime checks")⟩
   constant := fun frame state _ _ => ⟨frame, state, .error (.resolver "constant hook unused")⟩ }
@@ -143,7 +139,7 @@ private def placeHooks (m : Metadata) : PlaceHooks CtfeProvenance State Unit Nat
       validateMemory m ⟨memory,localMemoryLayout result.layout⟩
     event "placeDeref"
     return result
-  checkPlaceType := fun _ _ _ => pure () -- Source debug type sanity disabled.
+  checkPlaceType := fun _ _ _ => pure ()
   allocateStack := fun _ _ => block "place force allocation"
   writeMemoryNoValidate := fun _ _ _ => block "place write unused"
   afterLocalMovedToMemory := fun _ _ _ => block "place migration"
@@ -260,8 +256,6 @@ private def rvalueHooks (m : Metadata) : RvalueHooks CtfeProvenance State Unit D
   writePointer := fun _ _ _ => block "pointer write"
   threadLocalPointer := fun _ _ => block "thread localId"
   withRetagMode := fun _ mode action => do
-    -- Fixture layouts contain only integer/bool scalars. A mode change has no
-    -- pointer to visit, and the scoped action is still run in source order.
     event s!"retag:{reprStr mode}"
     action
   copyOp := fun _ op dest => do
@@ -572,8 +566,6 @@ private def callHooks (p : Program) : CallHooks CtfeProvenance State Unit Nat Un
   isOneZst := fun layout => layout.layout.is1zst
   checkArgumentCompat := fun _ a b => do
     event "argumentCompat"
-    -- Restricted source layout_compat: identical u32 types, layout and eq_abi;
-    -- ABI mode and every compiler attribute must also agree.
     pure (a.layout.ty == b.layout.ty && a.layout.layout == b.layout.layout &&
       a.layout.layout.eqAbi b.layout.layout && a.source.mode == b.source.mode)
   checkTargetFeatures := fun _ fnInstance => do
@@ -609,8 +601,6 @@ private def callHooks (p : Program) : CallHooks CtfeProvenance State Unit Nat Un
     | _ => block "closure or shim entry policy"
     if abi.args.size != 1 || abi.args.any (fun arg => arg.layout.layout.is1zst) then
       block "unsupported closure-self ABI"
-    -- Every accepted argument ABI was already checked as canonical u32;
-    -- a noncapturing closure's special zero-sized self is absent.
     pure false
   allocateStack := fun _ _ => block "vararg stack"
   copyToMemory := fun _ _ _ => block "vararg copy"

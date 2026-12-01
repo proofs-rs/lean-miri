@@ -35,8 +35,6 @@ def events(text):
     return out
 STEP=re.compile(r'sc264_core_step thread=\{ value := (\d+) \}; choice_cursor=(\d+); frame=some \((\d+),\s*Miri.Interpreter.FrameLocation.mir \{ block := (\d+), statementIndex := (\d+)')
 def source_map(document):
-    # Schema-4 bodies and call resolutions carry typed pool references.
-    # Core frame traces carry the document's instance index.
     bodies=[]
     for row in [*document['body_roots'], *document['instances']]:
         if row.get('body') is not None:
@@ -92,8 +90,6 @@ def check(row):
         if site:
             caller,callee=site
             if caller in workers:
-                # Tests use block0 write/RMW, one optional fence, one yield,
-                # and the first opposite-variable load before RESULT stores.
                 block=s['pc'][1]
                 op=None
                 if block==0 and callee and (callee.endswith('::store') or callee.endswith('::fetch_add')):op='write' if callee.endswith('::store') else 'rmw'

@@ -1,8 +1,6 @@
 #![no_std]
 #![no_main]
 
-// These pointer types require complete array layouts, but no guest allocation
-// or array traversal. Exporting their offsets must not allocate 1 PiB vectors.
 #[unsafe(no_mangle)]
 pub fn miri_start(_argc: isize, _argv: *const *const u8) -> isize {
     let bytes = core::ptr::without_provenance::<[u8; 1 << 50]>(16);

@@ -209,7 +209,5 @@ def parse_control(lines, expected_header):
 
 def read_control(descriptor, expected_header):
     os.lseek(descriptor, 0, os.SEEK_SET)
-    # A duplicate lets the buffered reader close its own handle while preserving
-    # the caller's lifetime. No path lookup or stdout/stderr fallback occurs.
     with os.fdopen(os.dup(descriptor), 'rb') as stream:
         return parse_control(stream, expected_header)

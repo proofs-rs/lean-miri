@@ -59,8 +59,6 @@ def deallocate [DecidableEq K] (h : Hooks K U Payload) (reuseChoice : Bool)
     (kind : MemoryKind K) : PointerMachine.M K U Unit := do
   let context ← get
   let hooks := {h.allocation with
-    -- The removed allocation is a source-local owned value. Its final tree is
-    -- not reinserted into the machine or a GC-root cache, even on failure.
     retainDetached := fun _ machine => machine
     currentSpan := fun machine =>
       match currentUserRelevantSpan h.spans { context with machine } with

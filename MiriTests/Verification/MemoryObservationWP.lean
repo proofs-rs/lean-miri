@@ -7,7 +7,6 @@ open Miri.ABI Miri.Memory Miri.Verification.MemoryObservationWP Std.WP
 private def layout : TargetDataLayout := ⟨.little, .w64⟩
 private def range (start width : UInt64) : AllocRange := allocRange (Size.ofBytes start) (Size.ofBytes width)
 
-/- A partial overwrite is visible through a wider observing range. -/
 #guard
     (do
       let initial ← Allocation.fromBytes (Prov := AllocId) #[0x34, 0xff] Align.ONE .Mut
@@ -16,7 +15,6 @@ private def range (start width : UInt64) : AllocRange := allocRange (Size.ofByte
       | .ok () updated => updated.readScalar layout (range 0 2) false) =
     (Scalar.fromUInt (Prov := AllocId) 0x0134 (Size.ofBytes 2)).mapError AllocError.scalar
 
-/- Overlapping ranges in one allocation read the original source snapshot. -/
 #guard
     (do
       let initial ← Allocation.fromBytes (Prov := AllocId) #[0x12, 0x34, 0x56] Align.ONE .Mut
@@ -26,8 +24,6 @@ private def range (start width : UInt64) : AllocRange := allocRange (Size.ofByte
       | .ok () updated => updated.readScalar layout (range 1 2) false) =
     (Scalar.fromUInt (Prov := AllocId) 0x3412 (Size.ofBytes 2)).mapError AllocError.scalar
 
-/- The copy succeeds but transfers an uninitialized byte. The next load
-reports its initialization failure before inspecting pointer provenance. -/
 #guard
     (do
       let source ← Allocation.tryNew (Prov := AllocId) (Size.ofBytes 1) Align.ONE .Uninit
@@ -38,7 +34,6 @@ reports its initialization failure before inspecting pointer provenance. -/
       | .ok () updated => updated.readScalar layout (range 0 1) true) =
     .error (.invalidUninitBytes (some ⟨range 0 1, range 0 1⟩))
 
-/- A pointer copied to a new range retains its allocation identity. -/
 #guard
     let pointer : Pointer AllocId := Pointer.new ⟨3, by decide⟩ (Size.ofBytes 7)
     (do
@@ -51,7 +46,6 @@ reports its initialization failure before inspecting pointer provenance. -/
         | .ok () updated => updated.readScalar layout (range 8 8) true) =
     .ok (Scalar.fromPointer layout pointer)
 
-/- A disallowed overlap retains the original bytes after destination preparation. -/
 #guard
     (do
       let initial ← Allocation.fromBytes (Prov := AllocId) #[0x12, 0x34, 0x56] Align.ONE .Mut

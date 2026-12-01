@@ -24,8 +24,6 @@ def main (args : List String) : IO Unit := do
   let base ← must (Json.parse (← IO.FS.readFile path))
   let _ ← must (decodeJson base.compress)
   IO.println "PASS direct-format input accepted before malformed-cast injection"
-  -- Unknown extension fields are skipped, even when their names or contents
-  -- resemble MIR. Validation applies to the schema's actual typed nodes.
   let withFirst ← must (set base "synthetic_first" malformedCast)
   let extensions ← must (set withFirst "synthetic_second" malformedCast)
   let _ ← must (decodeJson extensions.compress)

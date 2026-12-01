@@ -43,7 +43,6 @@ theorem emittedCallHandoff
               failure before
         | _, _, _ => False
       | _, _ => False := by
-  -- Rewrite the closed ABI query before reducing its dependent argument loop.
   cbv
   conv =>
     pattern (CompilerInstanceAbi.abiOfInstance _ _ _)

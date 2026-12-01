@@ -25,9 +25,6 @@ private def check (condition : Bool) (message : String) : IO Unit :=
 def main : IO Unit := do
   let threads := ThreadManager.initial false
 
-  -- A failed SC CAS with an installed but inactive vector-clock backend still
-  -- performs the source SC-read mark even when weak memory is disabled and the
-  -- allocation has no StoreBufferAlloc payload.
   let noBuffer := atomicCompareExchangeFailureState (initial false) threads
     accessRange .SeqCst
   check noBuffer.outcome.isOk "inactive failed-CAS SC tail unexpectedly failed"
@@ -37,8 +34,6 @@ def main : IO Unit := do
   check ((afterNoBuffer.readSeqCst.index ix1).time == 7)
     "failed-CAS SC-read mark was lost without weak-memory state"
 
-  -- A retained buffer is read from its latest modification-order entry and
-  -- commits the per-thread load timestamp plus its SeqCst bit.
   let freshBuffer := (StoreBufferAlloc.newAllocation : StoreBufferAlloc Nat)
     |>.getOrCreateStoreBuffer accessRange (some 42)
   let bufferedState := { initial true with

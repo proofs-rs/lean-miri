@@ -95,8 +95,6 @@ def namePointer [DecidableEq MiriMemoryKind]
   | none => emitLine writeStderr s!"Can't give the name {name} to pointer without provenance"
   | some .wildcard => emitLine writeStderr s!"Can't give the name {name} to wildcard pointer"
   | some (.concrete allocId tag) => do
-    -- `get_alloc_extra` lazily materializes compiler-global allocations in
-    -- the source machine. Run that canonical path before inspecting memory.
     machine.pointer.ensureTreeExtra allocId
     let state ← get
     let some entry := state.machine.memory.live[allocId]?
@@ -144,8 +142,6 @@ def printBorrowState [DecidableEq MiriMemoryKind]
   match state.machine.borrowTracker with
   | none => emitLine writeStderr "attempted to print borrow state, but no borrow state is being tracked"
   | some _ => do
-    -- Like rustc's `get_alloc_extra`, this can insert the lazy tree extra for
-    -- an imported compiler global. Read the fresh machine state afterwards.
     machine.pointer.ensureTreeExtra allocId
     let state ← get
     let some tracker := state.machine.borrowTracker

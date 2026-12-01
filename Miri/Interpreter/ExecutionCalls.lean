@@ -123,7 +123,6 @@ def make [DecidableEq K] (leaves : ExecutionCallLeaves.Hooks (State K U) C Other
    pushDone := fun _ => CallMachine.pushDone lifecycle
    popRaw := fun _ => TypedMachineBindings.popRaw retag
    cleanup := CallMachine.cleanup lifecycle
-   -- Miri inherits the source rustc Machine::after_stack_frame_init empty hook.
    afterFrameInit := fun _ => pure ()
    callExtra := CallDispatchMachine.callExtra leaves.dispatch
    callIntrinsic := intrinsic

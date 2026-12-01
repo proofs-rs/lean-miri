@@ -35,7 +35,6 @@ def main : IO Unit := do
       let .ok cell := moved.allocation.cellAt 0 | throw (IO.userError "cell")
       let kind := match cell.writeType with | .Allocate => "a" | .Write => "w" | .Deallocate => "d" | .Retag => "t"
       IO.println s!"M {detect} {live} {moved.frame.localClocks.size} {cell.write.2.packedValue} {kind} {(cell.read.index index).packedValue}"
-  -- Transfer a historical write before a second thread's observation snapshot.
   let old ← stamp 2
   let new ← stamp 9
   let writtenLocal :=  localWrite {} (global true old) threads 1 false

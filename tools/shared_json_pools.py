@@ -40,7 +40,6 @@ def pool_document(document):
     keys = {name: {} for name in SHARED_POOLS}
 
     def intern(name, value):
-        # Resolve nested fields first: statement kinds can contain TLS allocations.
         value = _walk(value, intern)
         key = json.dumps(value, sort_keys=True, separators=(",", ":"))
         if key not in keys[name]:

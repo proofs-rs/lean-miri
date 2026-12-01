@@ -5,7 +5,6 @@ ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd)"
 export ELAN_HOME="${ELAN_HOME:-$ROOT/.elan}"
 export RUSTUP_HOME="${RUSTUP_HOME:-$ROOT/.rustup}"
 export CARGO_HOME="${CARGO_HOME:-$ROOT/.cargo}"
-# Fixture exports use the same pinned Miri std metadata as reference runs.
 export MIRI_SYSROOT="${MIRI_SYSROOT:-$ROOT/scratch/lake/miri-sysroot}"
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-1}"
 TOOLCHAIN="miri-exporter-8eb778d04094"
@@ -44,7 +43,6 @@ python3 "$ROOT/exporter/tests/validate_fixture.py" "$OUT"
 lake env lean --run "$ROOT/tests/input/RuntimeMetadataPools.lean" "$OUT"
 lake env lean --run "$ROOT/tests/input/SourceBodyPaths.lean" "$OUT"
 lake env lean --run "$ROOT/tests/input/DecoderTests.lean" "$OUT"
-# Typed-pool and two-pass cases replace the removed shared-JSON transport tests.
 lake env lean --run "$ROOT/tests/input/TwoPassDecoder.lean"
 lake env lean --run "$ROOT/tests/input/DecoderDynamicScan2026.lean" "$OUT"
 lake env lean --run "$ROOT/tests/input/SourceAbiBoundaryTests.lean" "$OUT"
@@ -83,9 +81,6 @@ lake env lean --run "$ROOT/tests/input/NoopTests.lean" "$NOOP_OUT"
   --crate-type=lib --crate-name=mir_lowering
 lake env lean --run "$ROOT/tests/input/LowerProgramTests.lean" "$LOWERING_OUT"
 
-# A genuine function-pointer + trait-object fixture exercises selected
-# allocator-key witnesses. The small root_u32 export covers the same prepared
-# raw-ID prefix through execution input.
 LEAN_MIRI_PREPARED_ALLOC_ID_WORLD=1 "$ROOT/exporter/target/debug/lean-miri-mir-exporter" \
   --output "$ALLOC_WORLD_OUT" --root root -- \
   "$ROOT/tests/fixtures/selected_alloc_keys.rs" \
@@ -102,8 +97,6 @@ LEAN_MIRI_PREPARED_ALLOC_ID_WORLD=1 "$ROOT/exporter/target/debug/lean-miri-mir-e
   -Zmir-opt-level=0 --sysroot "$MIRI_SYSROOT" --cfg=miri -Zalways-encode-mir
 lake env lean --run "$ROOT/tests/input/SelectedAllocIdCatalog157.lean" "$ROOT_WORLD_OUT" root
 
-# A genuine direct TypeId intrinsic call and static reference exercise the
-# selected, non-exhaustive static and TypeId allocator-world catalog.
 LEAN_MIRI_PREPARED_ALLOC_ID_WORLD=1 "$ROOT/exporter/target/debug/lean-miri-mir-exporter" \
   --output "$ALLOC_WORLD_OUT" --root root -- \
   "$ROOT/tests/fixtures/selected_static_typeid.rs" \

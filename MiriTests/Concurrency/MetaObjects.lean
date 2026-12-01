@@ -23,8 +23,6 @@ private def initial (fail : Option Nat := none) : State :=
       ⟨⟨Size.ofBytes 0,Size.ofBytes 8⟩,1⟩],#[],fail⟩
 
 def main : IO Unit := do
-  -- The write begins inside object 1 and crosses into object 2. Both guards
-  -- must run, in source range order, before either object can be removed.
   match onMemoryAccess hooks allocation (Size.ofBytes 7) (Size.ofBytes 2) .write (initial (some 2)) with
   | .error (.undefinedBehavior _) state =>
     unless state.events == #[1,2] && state.objects.size == 2 do
