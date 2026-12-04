@@ -329,6 +329,32 @@ def reserveAllocId (state : MemoryState Prov Extra MachineKind) :
         else advanced
       return (advanced, .ok allocId)
 
+/-- A successful reservation never returns an already-issued or live ID. -/
+theorem reserveAllocId_fresh (before after : MemoryState Prov Extra MachineKind) (id : AllocId)
+    (actual : before.reserveAllocId = (after, .ok id)) :
+    id ∉ before.issuedIds ∧ before.live[id]? = none := by
+  have result := congrArg Prod.snd actual
+  have absent : containsId before id = false := by
+    unfold reserveAllocId at result
+    simp only [Id.run, pure, Pure.pure] at result
+    repeat' first | (split at result) | (simp_all)
+  simp only [containsId, Bool.or_eq_false_iff] at absent
+  obtain ⟨⟨⟨issued, live⟩, _⟩, _⟩ := absent
+  constructor
+  · intro member
+    rw [KeyedArray.contains_rows] at issued
+    have inKeys : id.value ∈ before.issuedIds.map (fun (x : AllocId) => x.value) :=
+      Array.mem_map.mpr ⟨id, member, rfl⟩
+    have found := Array.contains_iff_mem.mpr inKeys
+    simp only [issuedIds] at found
+    rw [issued] at found
+    contradiction
+  · apply Std.ExtTreeMap.getElem?_eq_none
+    intro member
+    have present := Std.ExtTreeMap.mem_iff_contains.mp member
+    rw [live] at present
+    contradiction
+
 def sourceAllocIdForRuntime? (state : MemoryState Prov Extra MachineKind) (id : AllocId) : Option UInt64 :=
   (state.sourceAllocIdByRuntimeTable.find? id.value).map Prod.snd
 
