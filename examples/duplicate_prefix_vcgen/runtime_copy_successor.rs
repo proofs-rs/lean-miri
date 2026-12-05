@@ -18,7 +18,6 @@ pub fn miri_start(_argc: isize, _argv: *const *const u8) -> isize {
     unsafe {
         let destination = raw.add(1);
         let observe = if cfg!(rejected) {
-            // The parent write invalidates this unprotected child.
             let child = &mut *destination;
             child as *mut u8 as *const u8
         } else {

@@ -40,8 +40,6 @@ example : (run (ScalarOps.binary scalarHooks 99 .Add (value 15360) (value 15360)
     ["format", "format"] := by decide
 example : (run (ScalarOps.binary scalarHooks 0 .Eq (value 0) (value 32768))).2 =
     .ok ⟨.scalar (.fromBool true), layout 4 1⟩ := by decide
--- Arithmetic NaNs use the checked Miri choice relation, including signaling
--- propagation and independent sign choice. Invalid choices cannot succeed.
 example : (run (ScalarOps.binary scalarHooks 4 .Add (value 31745) (value 15360))).2 =
     .ok (value 31745) := by decide
 example : (run (ScalarOps.binary scalarHooks 5 .Sub (value 31745) (value 15360))).2 =

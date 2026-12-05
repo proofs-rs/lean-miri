@@ -224,7 +224,7 @@ def metadataFromSource [DecidableEq MiriMemoryKind]
       | .file .. | .directory .. => return .inl (← files.hostMetadata reference.value)
       | .other other => otherMetadata other
       | _ => throw (.unsupported "obtaining metadata requires file-backed description")
-    isEmpty := host.isEmpty -- filled below by path environment adapters
+    isEmpty := host.isEmpty
     isAbsolute := host.isAbsolute
     isDot := host.isDot
     emptyPath := host.emptyPath
@@ -372,8 +372,6 @@ def pathsFromSource [DecidableEq MiriMemoryKind]
     metadata, strings := pathStrings
     cKind := .machine .c, readMode, readU16, readUsize, writeBytes
     procAbsolute := fun path => do
-      -- path::absolute may fail for reasons independent of prefix matching.
-      -- The host leaf returns the exact source is_ok_and result.
       host.procAbsolute path
     pathToString := host.pathToString
     currentExe := host.currentExe

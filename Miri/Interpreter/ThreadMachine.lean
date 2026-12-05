@@ -101,7 +101,6 @@ def startRegularThread [DecidableEq K] (h : Hooks K U C O X F A Aff) (choice : C
   let token := (← runtime h).nextCallback
   modifyRuntime h fun rt => {rt with nextCallback := token+1, tlsCallbacks := rt.tlsCallbacks.push (token,.init)}
   let child ← ThreadStacks.createThread token
-  -- Thread::new starts with canonical DUMMY_SP, not the parent call site.
   let manager := (← get).machine.threads
   let some record := manager.thread? child | throw (.invalidProgram "created thread missing")
   let record := {record with originSpanToken := h.spans.dummy.id}
@@ -152,9 +151,6 @@ def joinExclusive (h : Hooks K U C O X F A Aff) (choice : C) (joined : ThreadId)
   if joined == manager.activeThread then throw (.undefinedBehavior "trying to join itself")
   if manager.threads.any (fun thread => thread.isBlockedOn (.Join joined)) then
     throw (.invalidProgram "exclusive join already has waiters")
-  -- `join_thread_exclusive` performs its Joined/self/waiter checks first,
-  -- then delegates to `join_thread`, which rejects Detached before changing
-  -- the join status or invoking synchronization/callback effects.
   if thread.joinStatus == .Detached then
     throw (.undefinedBehavior "trying to join a detached thread")
   ThreadStacks.installManager {manager with threads := manager.threads.set joined.toNat {thread with joinStatus := .Joined}}

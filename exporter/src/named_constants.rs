@@ -58,8 +58,6 @@ fn query<'tcx>(
         evaluation: value,
     })
 }
-// Match the OS dispatch and guards in pinned shims/unix/{linux_like,
-// linux,macos,freebsd,solarish}, fd.rs, socket.rs, poll.rs and time.rs.
 fn required_on(os: &rustc_target::spec::Os, name: &str) -> bool {
     use rustc_target::spec::Os;
     let linux_like = matches!(os, Os::Linux | Os::Android);
@@ -112,7 +110,6 @@ pub(super) fn export<'tcx>(
     if !shim_abi::is_unix_target(tcx) {
         return Ok(vec![]);
     }
-    // Currently ported unix/mem.rs and CPU affinity error branches.
     let mut names = vec![
         "EINVAL",
         "ENOMEM",
@@ -130,8 +127,6 @@ pub(super) fn export<'tcx>(
         "MADV_SEQUENTIAL",
         "MADV_WILLNEED",
     ];
-    // linux_like/{syscall,sync,thread,eventfd}.rs: retain every source name,
-    // querying the target crate rather than importing host numeric values.
     names.extend([
         "SYS_getrandom",
         "SYS_futex",
@@ -154,7 +149,6 @@ pub(super) fn export<'tcx>(
         "EFD_NONBLOCK",
         "EFD_SEMAPHORE",
     ]);
-    // unix/fd.rs fcntl/ioctl source requests, including target-specific arms.
     names.extend([
         "FIOCLEX",
         "FIONCLEX",
@@ -175,8 +169,6 @@ pub(super) fn export<'tcx>(
         "F_GETPATH",
         "F_KINFO",
     ]);
-    // Pinned shims/io_error.rs::UNIX_IO_ERROR_TABLE; preserve each compiler
-    // constant even when multiple names map to one host ErrorKind.
     for name in [
         "E2BIG",
         "EADDRINUSE",
@@ -225,11 +217,6 @@ pub(super) fn export<'tcx>(
             names.push(name);
         }
     }
-    // Complete the path-keyed scalar names consumed throughout the pinned
-    // Miri source. These include direct eval_libc calls, dynamically selected
-    // entries from UNIX_ERRNO_TABLE/UNIX_IO_ERROR_TABLE, sysconf names, and
-    // file-type mode names. OS guards below select required target queries;
-    // failure of any selected compiler query aborts the export.
     names.extend([
         "AF_INET",
         "AF_INET6",
@@ -437,7 +424,6 @@ mod tests {
         assert!(required_on(&Os::Illumos, "MSG_CMSG_CLOEXEC"));
         assert!(!required_on(&Os::Solaris, "MSG_CMSG_CLOEXEC"));
         assert!(!required_on(&Os::Android, "O_TMPFILE"));
-        // An unknown required name is never classified away by lookup failure.
         assert!(required_on(&Os::Linux, "MISSING_REQUIRED_CONSTANT"));
     }
 }

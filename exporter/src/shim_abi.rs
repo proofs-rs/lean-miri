@@ -130,7 +130,6 @@ pub(super) fn descriptor<'tcx>(tcx: TyCtxt<'tcx>, key: &str) -> Result<ty::Ty<'t
         "unitPointerPointer" => ty::Ty::new_mut_ptr(tcx, ty::Ty::new_mut_ptr(tcx, tcx.types.unit)),
         "miriFrame" => named_type(tcx, &["std", "backtrace_rs", "backtrace", "miri", "MiriFrame"])? ,
         "pointer" => {
-            // PrimitiveLayouts::new source fallback is explicit, including no_core.
             let pointee = match tcx.lang_items().c_void() {
                 Some(def) => {
                     ty::Instance::mono(tcx, def).ty(tcx, ty::TypingEnv::fully_monomorphized())
@@ -273,9 +272,6 @@ pub(super) fn export<'tcx>(
         ("C", &["pointer", "usize"], "usize"),
         ("C", &["pointer", "pointer", "usize"], "pointer"),
         ("C", &["pointer", "pointer"], "pointer"),
-        // CompilerShimAbi queries for pthread mutex/condition/semaphore
-        // checks. The source wildcard pointers lower to the same canonical
-        // c_void pointer type regardless of the shim operation using them.
         ("C", &["pointer"], "i32"),
         ("C", &["pointer", "i32"], "i32"),
         ("C", &["pointer", "pointer"], "i32"),
@@ -294,7 +290,6 @@ pub(super) fn export<'tcx>(
         ("Rust", &["byteSlice"], "unit"),
         ("Rust", &["unitPointer", "usize"], "unit"),
         ("Rust", &["bool"], "unit"),
-        // shims/backtrace.rs uses the compiler-owned std MiriFrame type.
         ("Rust", &["u64"], "usize"),
         ("Rust", &["u64", "unitPointerPointer"], "unit"),
         ("Rust", &["pointer", "u64"], "miriFrame"),
@@ -358,10 +353,6 @@ fn unix_signature_required(os: &rustc_target::spec::Os, name: &str) -> bool {
     }
 }
 
-// Source unix/foreign_items.rs sched_{get,set}affinity exact declarations.
-// Source shims/{unix,windows}/foreign_items.rs::is_dyn_sym and the Unix
-// per-target extensions. A loader request can reach these without a foreign
-// declaration, so declaration discovery alone is not a closed query domain.
 fn is_dynamic_symbol(target: &rustc_target::spec::Target, name: &str) -> bool {
     use rustc_target::spec::{Env, Os};
     if target.families.iter().any(|family| family == "unix") {
@@ -474,9 +465,6 @@ pub(super) fn named_signatures<'tcx>(
         ("mach_wait_until", &["u64"], "i32"),
         ("cpuset_getaffinity", &["i32", "i32", "i64", "usize", "pointer"], "i32"),
         ("copy_file_range", &["i32", "libc::off_t_pointer", "i32", "libc::off_t_pointer", "libc::size_t", "u32"], "libc::ssize_t"),
-        // Unix environment/system-information checks from
-        // shims/unix/foreign_items.rs. The libc aliases stay type queries: we
-        // never substitute a host-sized or target-triple-derived integer.
         ("getenv", &["pointer"], "pointer"),
         ("unsetenv", &["pointer"], "i32"),
         ("setenv", &["pointer", "pointer", "i32"], "i32"),
@@ -490,7 +478,6 @@ pub(super) fn named_signatures<'tcx>(
         ("getuid", &[], "libc::uid_t"),
         ("geteuid", &[], "libc::uid_t"),
         ("__xuname", &["i32", "pointer"], "i32"),
-        // Unix descriptor and file shims from the same pinned source module.
         ("read", &["i32", "pointer", "usize"], "isize"),
         ("write", &["i32", "pointer", "usize"], "isize"),
         (
@@ -548,9 +535,6 @@ pub(super) fn named_signatures<'tcx>(
         ("sched_yield", &[], "i32"),
         ("pause", &[], "i32"),
         ("poll", &["pointer", "libc::nfds_t", "i32"], "i32"),
-        // Strict time and synchronization shim signatures from pinned
-        // shims/unix/foreign_items.rs. Typed libc pointer slots use exact
-        // TypeNS aliases; `*_` slots retain the source wildcard c_void pointer.
         (
             "gettimeofday",
             &["libc::timeval_pointer", "libc::timezone_pointer"],
@@ -572,9 +556,6 @@ pub(super) fn named_signatures<'tcx>(
             &["libc::clockid_t", "i32", "pointer", "pointer"],
             "i32",
         ),
-        // Strict Unix FS check_shim_sig! declarations in
-        // shims/unix/foreign_items.rs. Named libc aliases and typed stat
-        // pointers stay exact TypeNS compiler queries.
         ("unlink", &["pointer"], "i32"),
         ("symlink", &["pointer", "pointer"], "i32"),
         (
@@ -620,8 +601,6 @@ pub(super) fn named_signatures<'tcx>(
         ("mkstemp", &["pointer"], "i32"),
         ("flock", &["i32", "i32"], "i32"),
         ("isatty", &["i32"], "i32"),
-        // Linux/Android exact strict large-file declarations in
-        // shims/unix/{linux,android}/foreign_items.rs.
         ("lseek64", &["i32", "libc::off64_t", "i32"], "libc::off64_t"),
         ("ftruncate64", &["i32", "libc::off64_t"], "i32"),
         (
@@ -640,27 +619,17 @@ pub(super) fn named_signatures<'tcx>(
             "i32",
         ),
         ("fstat64", &["i32", "libc::stat64_pointer"], "i32"),
-        // macOS strict ABI aliases; stat/lstat aliases in the same source
-        // intentionally use the deprecated checker and are not listed.
         ("fstat$INODE64", &["i32", "libc::stat_pointer"], "i32"),
         (
             "fstatat$INODE64",
             &["i32", "pointer", "libc::stat_pointer", "i32"],
             "i32",
         ),
-        // Darwin dispatch semaphore/time shims use the exact strict
-        // `check_shim_sig!(shim_sig!(extern "C" ...))` declarations in the
-        // pinned unix/macos/foreign_items.rs. Keep their pointer wildcard and
-        // signed 64-bit delta as compiler type descriptors.
         ("dispatch_semaphore_create", &["isize"], "pointer"),
         ("dispatch_semaphore_wait", &["pointer", "u64"], "isize"),
         ("dispatch_semaphore_signal", &["pointer"], "isize"),
         ("dispatch_release", &["pointer"], "unit"),
         ("dispatch_time", &["u64", "i64"], "u64"),
-        // Unix socket and pipe check_shim_sig! declarations in
-        // shims/unix/foreign_items.rs. libc typedefs resolve through rustc's
-        // exact libc TypeNS paths; generic pointer slots use the same c_void
-        // descriptor as the source shim signature wildcard.
         ("socketpair", &["i32", "i32", "i32", "pointer"], "i32"),
         ("pipe", &["pointer"], "i32"),
         ("pipe2", &["pointer", "i32"], "i32"),
@@ -699,9 +668,6 @@ pub(super) fn named_signatures<'tcx>(
             "i32",
         ),
         ("freeaddrinfo", &["pointer"], "unit"),
-        // Solaris/illumos strict socket aliases in
-        // shims/unix/solarish/foreign_items.rs. __xnet_socketpair is omitted
-        // because the pinned source uses the deprecated ABI checker there.
         ("__xnet_socket", &["i32", "i32", "i32"], "i32"),
         ("__xnet7_socket", &["i32", "i32", "i32"], "i32"),
         ("__xnet_bind", &["i32", "pointer", "libc::socklen_t"], "i32"),
@@ -720,7 +686,6 @@ pub(super) fn named_signatures<'tcx>(
             &["i32", "i32", "i32", "pointer", "pointer"],
             "i32",
         ),
-        // unix/foreign_items.rs random shims, exact shim_sig! recipes.
         ("getentropy", &["pointer", "usize"], "i32"),
         ("getrandom", &["pointer", "usize", "u32"], "isize"),
         ("arc4random_buf", &["pointer", "usize"], "unit"),
@@ -807,8 +772,6 @@ pub(super) fn named_signatures<'tcx>(
             ))
         };
     }
-    // `open` and `openat` have source-checked C varargs, so retain variadic
-    // FnAbi and the exact fixed argument prefix in the named compiler query.
     for (name, args) in [
         ("open", &["pointer", "i32"][..]),
         ("openat", &["i32", "pointer", "i32"][..]),
@@ -1085,7 +1048,6 @@ pub(super) fn named_signatures<'tcx>(
                 ))
             };
         }
-        // windows/foreign_items.rs random shims, preserving source System ABI.
         for (name, args, ret) in [
             ("SystemFunction036", &["pointer", "u32"][..], "u8"),
             ("ProcessPrng", &["pointer", "usize"][..], "winapi::BOOL"),
@@ -1127,7 +1089,6 @@ pub(super) fn named_signatures<'tcx>(
                 variadic_query(tcx, context, "C", &["i32", "i32"], "i32", true)?,
             ))
         };
-        // unix/foreign_items.rs:328 target-spec query, not host/triple inference.
         let ulong = match tcx.sess.target.os {
             rustc_target::spec::Os::FreeBsd
             | rustc_target::spec::Os::NetBsd
@@ -1228,8 +1189,6 @@ pub(super) fn named_types<'tcx>(
         };
         result.insert(format!("{name}_pointer"), value);
     }
-    // linux_like/sync.rs shim_varargs![*u32,...] constructs the primitive
-    // pointee directly, independently of libc aliases or target widths.
     result.insert(
         "u32_pointer".into(),
         compiler_fact(type_json(

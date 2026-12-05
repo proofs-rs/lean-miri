@@ -32,7 +32,7 @@ def proc_rows(pgid):
   if not p.name.isdigit(): continue
   try:
    stat=(p/'stat').read_text(); tail=stat[stat.rfind(')')+2:].split()
-   if int(tail[2]) != pgid: continue # pgrp (field 5; tail starts field 3)
+   if int(tail[2]) != pgid: continue
    sched=(p/'schedstat').read_text().split()
    rows.append({'pid':int(p.name),'utime_ticks':int(tail[11]),'stime_ticks':int(tail[12]),'sched_runtime_ns':int(sched[0]),'sched_runqueue_ns':int(sched[1])})
   except (OSError,ValueError,IndexError): pass
@@ -62,8 +62,6 @@ def counters(pgid, cpu_id):
  nonreclaim=sum(ms.get(k,0) for k in ('anon','shmem','slab_unreclaimable','kernel_stack','pagetables','sock'))
  return {'wall_monotonic_ns':time.monotonic_ns(),'process_group_rss_bytes':rss,'cgroup_nonreclaim_bytes':nonreclaim,'cgroup_memory_stat':ms,'selected_cpu_steal_ticks':steal,'processes':proc_rows(pgid),'cgroup_cpu_stat':cs,'memory_events':mem,'io_stat':io,'cpu_max':read_file('/sys/fs/cgroup/cpu.max'),'cpu_psi':read_file('/proc/pressure/cpu'),'cgroup_cpu_psi':read_file('/sys/fs/cgroup/cpu.pressure')}
 def build_native_snapshot(output, env):
- # Match run.sh's build lock and target. Freeze under that same lock
- # so another Lake writer cannot replace the measured binary between trials.
  with tempfile.NamedTemporaryFile(prefix='native-build-',suffix='.log',dir=output,delete=False) as log:
   logpath=pathlib.Path(log.name)
   with open('/tmp/lean-miri-lake-build.lock','a') as lock:
@@ -151,7 +149,6 @@ def main():
        run['preparation_only_line']=s
    run['returncode']=child.wait()
   run['end_counters']=counters(pgid,a.cpu); run['peak_process_group_rss_bytes']=max((x['process_group_rss_bytes'] for x in run['samples']),default=0); run['peak_cgroup_nonreclaim_bytes']=max((x['cgroup_nonreclaim_bytes'] for x in run['samples']),default=0); run['wall_seconds']=(time.monotonic_ns()-start)/1e9; rusage_after=resource.getrusage(resource.RUSAGE_CHILDREN)
-  # Counters are process-group snapshots; cumulative deltas are summed by pid.
   def aggregate(rows): return {k:sum(x[k] for x in rows) for k in ('utime_ticks','stime_ticks','sched_runtime_ns','sched_runqueue_ns')}
   b=aggregate(run['start_counters']['processes']); e=aggregate(run['end_counters']['processes'])
   run['process_delta']={k:(None if not run['end_counters']['processes'] else e[k]-b[k]) for k in b}; run['process_cpu_seconds']=(rusage_after.ru_utime-rusage_before.ru_utime)+(rusage_after.ru_stime-rusage_before.ru_stime)

@@ -5,9 +5,6 @@ import Miri.Input.DecoderValues
 import Miri.Input.DecodeMIR
 import Miri.Input.CatalogDecoderRuntime
 
-/- Catalog objects are parsed once into schema-specific accumulators. Only
-constants need draft values: their scalar widths are resolved against completed
-type/layout tables, just like constants inside MIR bodies. -/
 namespace Miri.Input.CatalogDecoder
 open JsonReader Catalog
 

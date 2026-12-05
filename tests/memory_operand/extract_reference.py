@@ -41,14 +41,13 @@ PLACE = "upstream/rustc-source/compiler/rustc_const_eval/src/interpret/place.rs"
 ALLOCATION = "upstream/rustc-source/compiler/rustc_middle/src/mir/interpret/allocation.rs"
 operand = read(OPERAND)
 place = read(PLACE)
-read(ALLOCATION)  # Scalar storage methods are called from the pinned Allocation API.
+read(ALLOCATION)
 
 pieces = [
     "#[derive(Clone, Copy, Debug)]" + item(operand, "pub enum Immediate<"),
     item(operand, "impl<Prov: Provenance> From<Scalar<Prov>>"),
 ]
 
-# Keep the source ImmTy constructors used by the exact read methods.
 pieces += [
     "struct ImmTy<'tcx, Prov: Provenance> { pub imm: Immediate<Prov>, pub layout: TyAndLayout<'tcx> }",
     "impl<'tcx, Prov: Provenance> ImmTy<'tcx, Prov> {",

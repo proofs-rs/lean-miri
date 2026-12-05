@@ -134,7 +134,7 @@ class ControlTests(unittest.TestCase):
                 self.assertFalse(os.get_inheritable(descriptor))
                 os.write(descriptor, encoded(records()))
                 self.assertEqual(read_control(descriptor, binding())['records'], 4)
-                os.fstat(descriptor)  # read_control closes only its duplicate.
+                os.fstat(descriptor)
                 with self.assertRaises(FileExistsError):
                     with control_file(path):
                         self.fail('existing control file reopened')

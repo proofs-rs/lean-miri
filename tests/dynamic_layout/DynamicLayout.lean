@@ -76,7 +76,6 @@ example : (run (DynamicLayout.sizeAndAlignFromMeta { hooks with
     field := fun _ _ _ => pure (layout 0 true 0 ⟨2⟩) }
     () 8 (metadata 18446744073709551615) sliceLayout)).2 =
     .ok (some (Size.ZERO, ⟨2⟩)) := by decide
--- The classifier and tail-field queries must never fabricate unknown layouts.
 example : (run (compute (layout 99 false) 0)).2 =
     .error (.unsupported "missing dynamic type kind") := by decide
 
@@ -194,7 +193,6 @@ def main : IO Unit := do
     | .error (.undefinedBehavior _) => IO.println "too-big"
     | result => throw (IO.userError s!"unexpected {repr result}")
 
--- Dynamic trait sizing actually routes through symbolic vtable validation.
 example : (run (DynamicLayout.sizeAndAlignFromMeta { hooks with
     classify := fun _ _ => pure (.dynamic #[2])
     vtableSizeAndAlign := VTable.getSizeAndAlign (A := Nat) vtableHooks }

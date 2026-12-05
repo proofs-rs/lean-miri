@@ -209,10 +209,6 @@ impl<'tcx> SelectedKeyProbes<'tcx> {
             self.vtables.insert((ty, predicates));
         }
 
-        // Static identities are selected only from exact source AllocIds
-        // already present in the ordinary serialized allocation closure.
-        // Do not infer static demands from initializer memory or claim the
-        // family is exhaustive.
         let mut static_candidates = std::mem::take(&mut self.pending_statics);
         static_candidates.sort_by_key(|(id, _)| raw_id(*id));
         for (observed_id, def) in static_candidates {
@@ -251,10 +247,6 @@ impl<'tcx> SelectedKeyProbes<'tcx> {
             self.statics.insert(def);
         }
 
-        // TypeId is keyed by the exact Ty at salt zero. A direct `type_id`
-        // intrinsic call is a source demand; arbitrary serialized types and
-        // `type_id_eq` reads are not. Already-observed TypeId allocations are
-        // also exact selected keys.
         let mut type_id_candidates = new_type_ids;
         let event_end = context.instance_events.len();
         for event in self.instance_event_cursor..event_end {
@@ -273,9 +265,6 @@ impl<'tcx> SelectedKeyProbes<'tcx> {
             }
         }
         self.instance_event_cursor = event_end;
-        // Pool iteration follows discovery order. Deduplicate without reserving
-        // type identities merely to sort candidate keys: only accepted probes
-        // serialize their actual TypeId allocation and discover its type.
         let mut seen_candidates = HashSet::new();
         type_id_candidates.retain(|ty| seen_candidates.insert(*ty));
         for ty in type_id_candidates {
@@ -289,9 +278,6 @@ impl<'tcx> SelectedKeyProbes<'tcx> {
                 || ty.has_placeholders()
                 || ty.references_error()
             {
-                // The interpreter's write_type_id requires erasable regions
-                // to have been removed and a closed input before it reserves
-                // the exact Ty key.
                 continue;
             }
 
@@ -500,8 +486,6 @@ fn pool_row<'tcx>(
         }
         Some(graph_id)
     } else {
-        // An unrequested compiler global still reserves its raw identity; it is
-        // not an imported semantic allocation or a failed serialization.
         None
     };
     if supported_graph_id.is_some() {
@@ -530,8 +514,6 @@ pub(super) fn capture<'tcx>(
 ) -> Result<World, String> {
     let mut catalog = BTreeMap::<String, DedupKey>::new();
     loop {
-        // A temporary reserved ID bounds a read-only enumeration of the
-        // current pool. AllocMap IDs are monotone and never reused.
         let snapshot = tcx.reserve_alloc_id();
         let keys = scan_byte_keys(tcx, raw_id(snapshot))?;
         for key in keys.values() {
@@ -563,10 +545,6 @@ pub(super) fn capture<'tcx>(
                 },
             );
         }
-        // Serialization may itself expose compiler globals. Re-scan after
-        // materializing every eligible memory row and every probe result; the
-        // next loop closes any newly visible byte image. The temporary
-        // sentinel is retained as a real dangling source ID in the prefix.
         let check = tcx.reserve_alloc_id();
         let check_keys = scan_byte_keys(tcx, raw_id(check))?;
         let all_keys_catalogued = check_keys.keys().all(|hex| catalog.contains_key(hex));
@@ -580,9 +558,6 @@ pub(super) fn capture<'tcx>(
         }
     }
 
-    // The final reserved ID is the prepared world's last source allocation.
-    // All compiler-global-producing probes and allocation serialization have
-    // completed before this point.
     let final_sentinel = tcx.reserve_alloc_id();
     let frontier = raw_id(final_sentinel);
     let next = frontier

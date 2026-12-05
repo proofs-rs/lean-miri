@@ -941,7 +941,6 @@ fn adapt_syntax_for_syn(source: &str) -> Result<(String, BTreeMap<usize, Vec<usi
         if source.get(byte_start..byte_start + 5) != Some("const") {
             return Err(format!("const impl span does not point to the expected source token at {line}:{original_column}"));
         }
-        // Preserve byte and column offsets while presenting syntax accepted by syn.
         replacements.push(SyntaxReplacement { byte_start, source_len: 5, replacement: "     ".to_owned() });
     }
     let mut transformed = source.to_owned();

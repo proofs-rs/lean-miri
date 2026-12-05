@@ -12,8 +12,6 @@ private def registry (candidates : Array CompilerForeignSymbolTables.Candidate) 
     CompilerForeignSymbolTables.Prepared := ⟨"__rust_no_alloc_shim_is_unstable", candidates, #[]⟩
 
 def main : IO Unit := do
-  -- LLVM, ordinary function shims, and extern-static shims share this exact
-  -- pinned exported-symbol registry policy, including builtins and duplicates.
   for symbol in #["llvm.x86.sse2.pause", "memcmp", "environ"] do
     check ((CompilerForeignSymbols.checkSymbolClash (registry #[]) symbol).isOk)
       "absent guest symbol unexpectedly clashed"

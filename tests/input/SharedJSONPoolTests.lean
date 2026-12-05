@@ -50,8 +50,6 @@ def main : IO Unit := do
     let first ← must (set types[0]! "source_layout" badAttrs)
     reject (← must (set original "types" (.arr (types.set! 0 first)))) "malformed source declaration boolean"
 
-  -- One mask is valid for a one-byte allocation and invalid for a two-byte one.
-  -- Pooling must retain the allocation-size check at each use.
   let range ← must (Json.parse "{\"state\":\"initialized\",\"start_bytes\":0,\"end_bytes_exclusive\":1}")
   let source ← must (set original "byte_images" (.arr #[.str "00", .str "0000"]))
   let source ← must (set source "initialization_ranges" (.arr #[.arr #[range]]))
@@ -61,7 +59,6 @@ def main : IO Unit := do
   let invalid ← must (set source "allocations" (.arr #[memory 0 1 0 0 0, memory 1 2 1 0 0]))
   reject invalid "shared initialization mask in incompatible allocation" "initialization_ranges"
 
-  -- Identical relocation metadata must be checked against each allocation's size.
   let range8 ← must (Json.parse "{\"state\":\"initialized\",\"start_bytes\":0,\"end_bytes_exclusive\":8}")
   let range4 ← must (Json.parse "{\"state\":\"initialized\",\"start_bytes\":0,\"end_bytes_exclusive\":4}")
   let relocation ← must (Json.parse "{\"storage_offset_bytes\":0,\"target\":0,\"target_offset_encoded_bytes\":\"0000000000000000\",\"immutable\":false,\"shared_ref\":false}")

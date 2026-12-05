@@ -13,15 +13,11 @@ OUT = ROOT / 'scratch/source-audit'
 
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
-    # Existing audit tools accept a repository root. Sources stay read-only here;
-    # generated inventories have their own directories and never enter Git.
     for name in ('Miri', 'Miri.lean', 'MiriTests', 'MiriTests.lean', 'tests', 'exporter',
                  'native', 'upstream', 'third_party'):
         dest = OUT / name
         if not dest.exists():
             dest.symlink_to(ROOT / name, target_is_directory=(ROOT / name).is_dir())
-    # Keep the analyzer directory writable for generated inventory output.
-    # Other tools remain linked to the reviewed repository inputs.
     tool_dir = OUT / 'tools'
     if tool_dir.is_symlink():
         tool_dir.unlink()
@@ -46,7 +42,6 @@ def main():
     env.setdefault('CARGO_HOME', str(ROOT / '.cargo'))
     env.setdefault('RUSTUP_HOME', str(ROOT / '.rustup'))
     env['PATH'] = f"{env['CARGO_HOME']}/bin:{env.get('PATH', '')}"
-    # Cargo output is also disposable. The analyzer and Cargo.lock are the inputs.
     env['CARGO_TARGET_DIR'] = str(ROOT / 'scratch/source-analysis-target')
     for args in (
         ['tools/coverage.py', 'sync'],

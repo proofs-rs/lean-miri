@@ -39,8 +39,6 @@ def main():
     exporter = environment.get("EXPORTER_BIN", str(ROOT / "exporter/target/debug/lean-miri-mir-exporter"))
     for name in args.fixture or FIXTURES:
         archive, digest, root, crate_type, edition = FIXTURES[name]
-        # Historical bytes remain evidence of the earlier producer. They are
-        # checked independently and never fed to the current input decoder.
         compressed = (ROOT / "tests/eval_core/fixtures" / f"{archive}.json.gz").read_bytes()
         if hashlib.sha256(compressed).hexdigest() != ARCHIVE_SHA256[name]:
             raise SystemExit(f"{archive}: historical archive hash mismatch")

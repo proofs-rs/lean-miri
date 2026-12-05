@@ -107,7 +107,6 @@ theorem modifier_preserves_where {A : Type} [DecidableEq A]
     let next : DedupRangeMap A := ⟨current.entries.set position updated within⟩
     refine ⟨(none, next, segments.push updated), ?_, ?_⟩
     · simp only [scan]
-      -- The bounds are shared by the source's segment read and checked write-back.
       change ((match (if found : position < current.entries.size then some current.entries[position] else none) with
         | none => .done (some ⟨current, prepared.positions, segments,
             .error (.indexOutOfBounds position current.entries.size)⟩, current, segments)

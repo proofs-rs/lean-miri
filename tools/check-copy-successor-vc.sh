@@ -25,8 +25,6 @@ tools/body-vc safety "$fixture" --root copy_then_load \
 lean -j1 --root="$out" -o "$out/SuccessorGenerated.olean" "$out/SuccessorGenerated.lean"
 lean -j1 examples/duplicate_prefix_vcgen/CopySuccessorVC.lean
 
-# Independent stock-runner checks of the accepted and rejected inputs against
-# the same saved copy_then_load body. The Rust caller checks the returned byte.
 for case in accepted rejected; do
   "${BODY_VC_RUNNER:-$PWD/.lake/build/bin/native_runner}" "$out/$case.json" \
     --ui-source "$fixture" --ui-flags '["-Zmiri-tree-borrows"]' \

@@ -37,7 +37,6 @@ def runBinary (h : Hooks P S C V) (choice : C) (name : String) (op : Binary)
 
 def floatFastError [PointerProvenance P] (h : Hooks P S C V) (choice : C)
     (value : RvalueImmTy P) (bound : Nat) : M S (RvalueImmTy P) := do
-  -- Source to_scalar_int rejects size mismatch before the compiler float kind query.
   let scalar ← liftResult (value.imm.toScalar.mapError ScalarOps.immediateError)
   let integer ← scalarResult scalar.toScalarInt
   let _ ← liftResult (integer.toBits value.layout.layout.size |>.mapError ScalarOps.scalarIntError)

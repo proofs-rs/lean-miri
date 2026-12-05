@@ -286,7 +286,6 @@ private def addAuxDefinition (name : Name) (type value : Expr) : MetaM Unit := d
     safety := .safe
   }
   addDecl declaration
-  -- Preserve the references during code generation as well as in kernel terms.
   Meta.setInlineAttribute name .noinline
   compileDecl declaration
 
@@ -318,7 +317,6 @@ private partial def splitValue (base : Name) (value : Expr) :
 open Elab Command in
 /-- Define an accepted input as checked Lean data. -/
 def addInputDecl (declName : Name) (input : Input.ExecutionInput) : CommandElabM Unit := do
-  -- Avoid retaining an asynchronous environment snapshot for every chunk.
   let (value, _) ← liftTermElabM <| withOptions (Elab.async.set · false) do
     (splitValue declName (toExpr input)).run' {}
   liftCoreM <| withOptions (Elab.async.set · false) <| addAndCompile <| .defnDecl {

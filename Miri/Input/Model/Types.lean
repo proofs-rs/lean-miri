@@ -281,7 +281,6 @@ structure ReprOptions where
 
 namespace ReprOptions
 
--- Pinned rustc_abi::ReprOptions keeps these properties in flags, int and pack.
 def c (repr : ReprOptions) : Bool := repr.flagsBits &&& 1 != 0
 def simd (repr : ReprOptions) : Bool := repr.flagsBits &&& 2 != 0
 def transparent (repr : ReprOptions) : Bool := repr.flagsBits &&& 4 != 0

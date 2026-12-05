@@ -55,7 +55,6 @@ theorem copy_and_load_pre_eq
 
 end
 
--- Inspect the predicate independently of the row equivalence proof.
 open Lean Elab Command Meta in
 run_cmd liftTermElabM do
   let rows := [
@@ -65,7 +64,6 @@ run_cmd liftTermElabM do
     let declaration ← getConstInfo row
     forallTelescope declaration.type fun arguments _ => do
       let transfer := mkAppN (mkConst row (declaration.levelParams.map Level.param)) arguments
-      -- Reduce the projection and any alias sharing the same transfer.
       let predicate ← whnf (← mkAppM ``GeneratedBodyVC.ReducedNode.pre #[transfer])
       for name in expected do
         unless (predicate.find? (·.isConstOf name)).isSome do

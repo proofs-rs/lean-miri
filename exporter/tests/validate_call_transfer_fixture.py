@@ -88,9 +88,6 @@ def body_by_path(fragment):
     return [row for row in all_body_rows if fragment in row.get("def_path", "")]
 
 
-# Recover the exact call operand/destination and the candidate's substituted
-# MIR locals. Retain those exact IDs rather than selecting expectations
-# from unrelated types with similar printed names.
 indirect_bodies = body_by_path("indirect_pointer_call")
 require(indirect_bodies, "indirect_pointer_call body is absent")
 indirect_call = next(
@@ -128,9 +125,6 @@ require_false_relation(argument_source, argument_target, "indirect argument poin
 require_transfer(return_source, return_target, "indirect FnPtr return")
 require_false_relation(return_source, return_target, "indirect return pointer mutability")
 
-# Rust's virtual call passes the concrete receiver pointer into the
-# instantiated method's receiver local. Find a validated virtual resolution
-# for this fixture's trait method, then retain its concrete receiver transfer.
 instance_by_id = {item["instance_id"]: item for item in document["instances"]}
 fixture_virtual_targets = [instance_by_id[method["instance_id"]]
     for binding in document["source_vtables"]["bindings"] for method in binding["methods"]
@@ -175,8 +169,6 @@ receiver_source = next(
 receiver_target = local_type_ref(virtual_target_body, 1)
 require(receiver_source is not None and receiver_target is not None and relation_ids(receiver_source, receiver_target),
         "exact virtual receiver transfer from *mut ConcreteObject to callee local is absent")
-# Receiver ABI compatibility does not make a raw pointer covariant with a
-# reference. The typed relation must preserve this negative expectation.
 require_false_relation(receiver_source, receiver_target, "virtual receiver")
 virtual_argument_source = operand_type_ref(virtual_callsite.get("args", [{}, {}])[1].get("operand"))
 virtual_argument_target = local_type_ref(virtual_target_body, 2)
@@ -187,9 +179,6 @@ require_transfer(virtual_argument_source, virtual_argument_target,
 require_transfer(virtual_return_source, virtual_return_target,
                 "virtual call return")
 
-# pthread_create's generated callback call takes the registration data pointer
-# and returns through Miri's source *mut () destination. This exact compiler
-# relation is distinct from the C registration function's own signature.
 pthread_callsite = next(
     (
         call
@@ -259,8 +248,6 @@ require(type_id(callback_return_source) != type_id(unit_pointer_destination),
 require_false_relation(callback_return_source, unit_pointer_destination,
                        "pthread generated callback return")
 
-# Confirm the registration call itself is retained as an indirect FnPtr call
-# and its exact foreign function identity is in the exported instance graph.
 instances = document["instances"]
 pthread_instances = [
     item

@@ -134,8 +134,6 @@ where
         pure #[element]
       | .slice element | .patternType element _ | .unsafeBinder element _ => pure #[element]
       | .closure .. | .coroutineClosure .. => pure value.sourceLayout.closureUpvars
-      -- The ordinary query is non-exhaustive: rustc conservatively requires
-      -- coroutine drop glue even when every stored field is drop-free.
       | .coroutine .. => return true
       | .alias .. => throw "unnormalized alias in needs_drop"
       | _ => pure #[]
@@ -257,8 +255,6 @@ def boolean (runtime : RuntimeMetadata) (id : TypeId) (query : String) : Except 
   | "needs_drop" => needsDrop runtime id
   | "opsem_inhabited" => opsemInhabited runtime id
   | "is_sized" =>
-    -- rustc's has_trivial_sizedness classifies arrays before querying layout.
-    -- This lets validity check a thin raw pointer even if its array is too large.
     if value.shapeKind == .array then return true
     return (← runtime.lookup id |>.mapError toString).layout.isSized
   | "pass_indirectly_in_non_rustic_abis" => return match value.shape with

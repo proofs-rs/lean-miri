@@ -416,7 +416,6 @@ def validateParsedTables (document : ImportDocument) : Except String Unit := do
     if let some data := value.data then
       match data with
       | .memory image => memory b path image
-      -- Dense IDs established by parseInstances make an in-bounds reference unique.
       | .function value => checkId b.instances value.instanceId s!"{path}.instance_id" "instance"
       | .static value =>
         checkId b.definitions value.definitionId s!"{path}.def_id" "definition"

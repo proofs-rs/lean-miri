@@ -46,7 +46,6 @@ def terminateActiveThread [PointerProvenance P] (queries : ThreadExitQueries P E
   let initial ← EStateM.get
   let gone := initial.manager.activeThread
   let some thread := initial.manager.activeThread? | throw (.thread (.activeIdOutOfBounds gone))
-  -- Source marks Terminated before asserting that its stack is empty.
   let marked := { initial.manager with threads := initial.manager.threads.set gone.toNat { thread with state := .Terminated } }
   setManager marked
   unless forExit || thread.stackFrames.isEmpty do throw (.thread (.stackNotEmptyAtTermination gone))
@@ -63,7 +62,6 @@ def terminateActiveThread [PointerProvenance P] (queries : ThreadExitQueries P E
     unless pointer.definition == entry.definitionToken && pointer.thread == gone do throw .pointerIdentityMismatch
     let state ← EStateM.get
     if forExit then
-      -- Source ignores a pointer without an allocation provenance here.
       if let some allocId := PointerProvenance.getAllocId pointer.pointer.provenance then
         EStateM.set { state with staticRoots := state.staticRoots.push allocId }
     else
@@ -90,7 +88,6 @@ def terminateActiveThread [PointerProvenance P] (queries : ThreadExitQueries P E
       | .error error => throw (.thread error)
   for waiter in waiters do
     let before ← EStateM.get
-    -- Source enables before checking its previous blocked state.
     let some record := before.manager.thread? waiter | throw (.thread .invalidId)
     let enabled := { before.manager with threads := before.manager.threads.set waiter.toNat { record with state := .Enabled } }
     setManager enabled
@@ -101,7 +98,6 @@ def terminateActiveThread [PointerProvenance P] (queries : ThreadExitQueries P E
     let callback : UnblockCallbackObligation := ⟨waiter,before.manager.activeThread,reason,callbackToken,.Ready⟩
     setManager { enabled with activeThread := waiter }
     queries.unblockCallback callback
-    -- Failure above deliberately skips restoration, matching source `?`.
     let after ← EStateM.get
     setManager (after.manager.restoreAfterCallback callback)
 

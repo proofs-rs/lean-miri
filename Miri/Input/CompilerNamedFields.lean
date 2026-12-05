@@ -21,7 +21,6 @@ def fieldIndex (runtime : RuntimeMetadata) (parent : LocalLayout) (name : String
     let some field := matching[0]? | throw "missing named field"
     pure field.index
   let index ← parse.mapError StepError.invalidProgram
-  -- Require the exact source field projection to be available as well.
   let _ ← runtime.field parent index |>.mapError (fun e => StepError.unsupported (toString e))
   pure index
 

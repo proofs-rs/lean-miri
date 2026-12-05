@@ -56,7 +56,6 @@ lean_lib Miri where
 @[default_target]
 lean_lib MiriTests where
   roots := #[`MiriTests]
-  -- Runtime modules have independent mains; build them without importing them together.
   globs := #[.one `MiriTests, .submodules `MiriTests]
 
 lean_exe miri_tests where
@@ -70,7 +69,6 @@ lean_exe native_runner where
   srcDir := "tools"
   root := `NativeRunner
 
--- QA-only native ABI check for actual libc math and the lgamma C shim.
 lean_exe native_math_boundary_qa where
   srcDir := "tools"
   root := `NativeMathBoundaryQA
@@ -463,8 +461,6 @@ def requireCachedCrates (root lock cache : FilePath) (tools : RustTools) : JobM 
 
 def vendorLock (root lock cargo : FilePath) (tools : RustTools)
     (env : Array (String × Option String)) : JobM Unit := do
-  -- Populate the cargo cache online, then refuse to vendor anything still missing.
-  -- `vendor_pinned_crates.py` can download on its own; this path does not use that.
   let some parent := lock.parent
     | error s!"Cargo.lock has no directory: {lock}"
   cargoFetchLocked cargo (parent / "Cargo.toml") root env
@@ -638,8 +634,6 @@ def checkSeed (raw : String) : Except String Unit := do
     throw "--seed is outside the u64 range"
 
 def parseInterpret (args : List String) : Cli :=
-  -- `lake run` forwards a leading `--` into the script. Accept it so
-  -- `lake run interpret -- SOURCE.rs` and `lake run interpret SOURCE.rs` both work.
   let args := match args with
     | "--" :: rest => rest
     | other => other

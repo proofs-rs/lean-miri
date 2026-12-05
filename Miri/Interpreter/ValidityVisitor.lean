@@ -101,7 +101,6 @@ def classifyRetagError (path : ValidationPath) (kind : SafePointerKind)
     else .machineStop s!"{message}; while retagging field {path.render}"
   | other => other
 
--- Mirrors pinned `PtrKind::Display`: mutability does not change `reference`.
 private def safePointerName : SafePointerKind → String
   | .reference _ => "reference"
   | .box => "box"

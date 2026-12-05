@@ -24,10 +24,7 @@ def main : IO Unit := do
   expect (.inr ⟨3⟩) #[(1,⟨3⟩)]
   expect (.inl (⟨0⟩,0)) #[(1,⟨4⟩)]
   expect (.inr ⟨0⟩) #[(1,⟨4⟩)]
-  -- Physical parent_scope, not inlined_parent_scope; retain both generic
-  -- instance IDs and both inline frames regardless of caller-location flags.
   expect (.inl (⟨1⟩,2)) #[(3,⟨1⟩),(2,⟨2⟩),(1,⟨3⟩)]
-  -- Inline dummy spans are retained; only the physical frame gets def_span.
   expect (.inl (⟨0⟩,2)) #[(3,⟨0⟩),(2,⟨2⟩),(1,⟨3⟩)]
   let dummyCall := scopes.set! 1 {scopes[1] with inlined := some ⟨2,0,false⟩}
   unless decide ((CompilerAllocationBacktrace.frameTrace spans 4 dummyCall 1 ⟨4⟩

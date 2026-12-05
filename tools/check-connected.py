@@ -54,7 +54,6 @@ def main():
         jobs.append(('large-tb', 'LargeTreeBorrows.lean', ['Tree Borrows'], 0,
                      ['undefinedBehavior', 'ChildAccessForbidden', 'Frozen'],
                      None))
-    # Refuse silently changed retained inputs before invoking any interpreter.
     subprocess.run(['sha256sum', '--quiet', '--check', 'SHA256SUMS'], cwd=FIXTURES, check=True)
     closure_before = source_closure(ROOT)
     ordering_rows = []
@@ -119,7 +118,6 @@ def main():
                 raise SystemExit(f'{ident}: input changed during run')
             print(f'{ident}: PASS (finite fixture assertion)', flush=True)
         finally:
-            # Keep generated large inputs together with their new reference evidence.
             if not args.ordering and ident not in FRESH_CASES:
                 snapshot.unlink(missing_ok=True)
     if args.ordering:

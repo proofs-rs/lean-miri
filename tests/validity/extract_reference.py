@@ -37,8 +37,6 @@ def extract_method(start_marker: str) -> str:
             if char == '"':
                 state = "string"
             elif char == "'":
-                # Lifetimes occur in signatures, before the opening brace. The
-                # extracted bodies here contain no character literals.
                 state = "char"
             elif char == "/" and following == "/":
                 state = "line"

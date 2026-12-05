@@ -297,7 +297,6 @@ def ntReadWrite (h : Hooks S F H D P HM T E) (write : Bool)
     pure (some (statusField,infoField))
   let .file number := handle | WindowsHandles.invalid "NtWriteFile"
   let some fd ← h.handles.lookupFd number | WindowsHandles.invalid name
-  -- Pass ownership only once status fields have been projected successfully.
   let (statusField,infoField) ← match projected with
     | some pair => pure pair
     | none =>

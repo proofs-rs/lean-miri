@@ -1,6 +1,3 @@
-// Linux x86-64 diagnostic CPU sampling, without perf_event permissions.
-// Records monotonic time, interrupted PCs, thread IDs and optional caller PCs.
-// Symbol lookup is offline. Optional libunwind mode records local caller PCs.
 #define _GNU_SOURCE
 #include <errno.h>
 #include <fcntl.h>
@@ -45,7 +42,6 @@ static void sample(int signal, siginfo_t *info, void *context) {
             }
         }
 #endif
-        // A truncated record is rejected by the offline summarizer.
         (void)write(output, row, sizeof(row));
     }
     errno = saved_errno;
@@ -59,7 +55,6 @@ __attribute__((constructor)) static void start(void) {
     ssize_t length = readlink("/proc/self/exe", executable, sizeof(executable)-1);
     if (length < 0) _exit(86);
     executable[length] = 0;
-    // Child version probes must not overwrite the main executable's samples.
     if (strcmp(executable, target)) return;
     size_t n = strlen(prefix);
     if (n + 9 >= sizeof(path)) _exit(86);

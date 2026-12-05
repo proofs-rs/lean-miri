@@ -101,7 +101,6 @@ def syscall (h : Hooks S R) (args : ShimSignatures.Varargs Provenance)
       | .error .noMem => h.errnoNegOne "EFAULT" dest; return
       | .error .noObj => h.writeInt 0 dest; return
     let woken ← h.wake ref bitset value.toNat
-    -- Source usize→isize conversion is HOST-width, then target scalar formation.
     if woken >= 2^(h.hostUsizeBits-1) then throw (.invalidProgram "futex wake count host isize conversion")
     h.writeIsize (Int.ofNat woken) dest
   else throw (.unsupported "unsupported futex syscall operation")

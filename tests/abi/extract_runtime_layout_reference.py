@@ -77,7 +77,6 @@ def matching_brace(source: str, open_at: int) -> int:
             i += 1
             continue
         if ch == "'":
-            # Lifetimes are not literals. A character literal has a nearby closing quote.
             end = i + 1
             escaped = False
             while end < min(i + 8, len(source)):

@@ -76,7 +76,6 @@ deriving instance DecidableEq for Miri.Interpreter.StepState
 #synth DecidableEq (MachineHooks.MachineState MiriMemoryKind Unit)
 #synth DecidableEq (MachineHooks.State MiriMemoryKind Unit)
 #print axioms MiriTests.MachineStateExact207.toArray_injective
--- Keep diagnostic references independent of Lean's generated instance names.
 namespace Audit
 private def memory : DecidableEq
     (MemoryState Provenance Miri.TreeBorrows.BorrowTree MiriMemoryKind) := inferInstance

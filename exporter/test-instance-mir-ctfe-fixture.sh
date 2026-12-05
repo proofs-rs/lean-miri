@@ -4,8 +4,6 @@ set -euo pipefail
 ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 source "$ROOT/exporter/tests/fixture-env.sh"
 if [[ -n "${EXPORTER_BIN:-}" ]]; then
-  # Verification workspaces can pin an immutable exporter executable from a
-  # separate checkout without rebuilding or modifying that producer tree.
   EXPORTER="$EXPORTER_BIN"
 else
   "$CARGO_HOME/bin/cargo" +"$TOOLCHAIN" build --offline \

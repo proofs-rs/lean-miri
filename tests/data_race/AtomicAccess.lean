@@ -48,8 +48,6 @@ example : atomicAccessCheck size4 size4 (.load .Relaxed) readonlyOps = .ok () :=
 example : prepareAtomicLoad .Relaxed size4 size16 readonlyOps = .ok .Relaxed := by
   decide
 
--- The source tests large loads before the non-relaxed restriction, so every
--- load larger than pointer size hits this branch even when relaxed.
 example : prepareAtomicLoad .Relaxed size16 size4 readonlyOps =
     .error (.accessCheck (.undefinedBehavior .oversizedLoad)) := by
   decide
@@ -70,7 +68,6 @@ example : prepareAtomicRmw .AcqRel size4 size4 readonlyOps =
     .error (.accessCheck (.undefinedBehavior .storeOrRmw)) := by
   decide
 
--- Ordering conversion in machine.rs runs before atomic_access_check.
 example : prepareAtomicLoad .Release size4 size4 misalignedOps =
     .error (.invalidOrdering (.invalidRead .Release)) := by
   decide
@@ -83,8 +80,6 @@ example : atomicAccessCheck size3 size4 (.load .Relaxed) mutableOps =
     .error (.alignmentConstructionPanic (.notPowerOfTwo 3)) := by
   decide
 
--- Pointer alignment precedes allocation-id resolution; the callback error is
--- propagated and the subsequent lookup error cannot mask it.
 example : atomicAccessCheck size4 size4 (.load .Relaxed) misalignedOps =
     .error (.pointerAlignment "misaligned") := by
   decide

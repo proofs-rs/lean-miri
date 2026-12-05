@@ -113,7 +113,6 @@ def main():
         work.mkdir()
         generated = work / f"{args.module}.lean"
         artifact = generated.with_suffix(".olean")
-        # The proof's dependency packages may refer to the newly generated module.
         lean_path = os.pathsep.join(str(path) for path in (
             work, library, *(path.resolve() for path in args.proof_library),
         ))

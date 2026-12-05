@@ -8,8 +8,6 @@ namespace Miri.Verification.EffectSpecs
 open Miri.Interpreter Miri.MIR
 open Miri.ABI Miri.Memory Std.WP
 
--- Each definition contributes its kernel-checked unfold equation. This keeps
--- constructor matching, error order and flags shared with the interpreter.
 attribute [spec] evalRvalueIntoPlace
 attribute [spec] OperandMachine.evalOperand OperandMachine.evalPlaceToOp OperandMachine.project
 attribute [spec] PlaceDynamic.evalPlace PlaceDynamic.project PlaceDynamic.field PlaceDynamic.downcast
@@ -372,8 +370,6 @@ effect, so registered terminator rules can be used after the pre-hook. -/
         PlaceMachine.readImmediate config.access value) :=
   machine_run_effect _
 
--- Reduce projections of the production rvalue hooks without expanding the
--- surrounding configuration or repeating the source's evaluation logic.
 @[spec] theorem canonical_rvalue_operand {K U O X Host : Type} [DecidableEq K]
     (config : ExecutionMachine.Config K U C O X Host) (limits : ExecutionMachine.Limits)
     (choice : C) (operand : Operand) (known : Option LocalLayout) :

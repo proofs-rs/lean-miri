@@ -1,6 +1,3 @@
-// Selected saturation boundaries and 128-bit chunk ordering at 128/256/512 bits.
-// The i32->u16 upper boundary is covered at 256/512 bits; 128-bit i32 cases cover the low side.
-// Expected vectors are explicit lane data, independent of the model helper.
 use std::arch::x86_64::*;
 use std::mem::transmute;
 

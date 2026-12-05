@@ -99,10 +99,6 @@ def config
       source.atomicHooks.derefPointer access projection.place source.atomicHooks.returnToBlock
     let simd := IntrinsicVectorMachine.bindSimd {intrinsic.simdHooks with scalarOps := scalar,floatOps := floats}
       access projection copy pointerCompiler pointers
-    -- Math hooks are captured while the outer source configuration is being
-    -- assembled. Rebind the stateful memory/numeric dictionaries here, where
-    -- the live canonical `C` and EvalWorld state are known, just as for the
-    -- ordinary intrinsic fields above.
     let mathHooks := source.mathHooks.map fun hooks =>
       let hooks := {hooks with
         floatOps := floats

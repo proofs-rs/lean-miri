@@ -6,4 +6,3 @@ if [[ ! -x exporter/target/release/lean-miri-mir-exporter ]]; then
 fi
 bash tools/export-mir.sh --output examples/empty_function/input.json --root empty_function -- \
   examples/empty_function/empty_function.rs --crate-type=lib --crate-name=empty_function
-# Inspect the export before updating SHA256SUMS.

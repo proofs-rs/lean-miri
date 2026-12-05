@@ -42,7 +42,6 @@ def block (h : Readiness.Hooks S F) (deadline : Option ThreadDeadline)
     (callback : SyncRuntime.Callback S) : M S Unit := do
   let runtime := h.runtime
   let registry ← runtime.callbacks
-  -- Canonical SyncRuntime owns source FnOnce take-before-invoke semantics.
   let (registry,token) := registry.register callback
   runtime.putCallbacks registry
   match (← runtime.threads).blockThreadWithRuntimeConstraints .Readiness deadline token runtime.communicate with

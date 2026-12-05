@@ -1,7 +1,5 @@
 //! Exact panic language-item and Instance::mono generic-parameter queries.
 use super::*;
-// machine.rs::unwind_terminate selects one of these independently of MIR
-// assert operands. Enqueue the actual mono helper before reachable traversal.
 pub(super) fn register_termination_helpers<'tcx>(
     tcx: TyCtxt<'tcx>,
     context: &mut ExportContext<'tcx>,

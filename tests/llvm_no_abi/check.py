@@ -77,7 +77,6 @@ def main():
         except (AssertionError, KeyError):
             errors.append({"case": path, "status": record.get("status"),
                            "terminal": {key: record.get("terminal", {}).get(key) for key in ("kind", "detail")}})
-    # Preserve the upstream missing-feature source and its original directive/oracle.
     driver.SOURCES = SOURCES
     case = next(c for c in driver.discover() if c.id == "fail/intrinsics/intrinsic_target_feature.rs")
     record = driver.run_case(case, settings, env, args.output)

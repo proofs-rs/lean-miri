@@ -1,7 +1,6 @@
 import empty_function.ActualNoUBFinal
 import Lean
 
--- This type check forbids additional resource, success, or family hypotheses.
 example (s : EmptyFunction.WholeCall.Static) : EmptyFunction.TotalCallGoal.Target s :=
   EmptyFunction.ActualNoUBFinal.target s
 

@@ -42,7 +42,6 @@ private def lift (r : Except StepError A) : M S A :=
   match r with | .ok value => pure value | .error error => throw error
 
 def newManager (h : Hooks S F P H) (communicate : Bool) : M S (Except (IoError.HostError H) (Manager P)) := do
-  -- Rust then_some evaluates Poll::new()? eagerly, even if communicate=false.
   match ← h.newPoll with
   | .error error => return .error error
   | .ok poll =>
@@ -109,7 +108,6 @@ def poll (budget : Nat) (h : Hooks S F P H) (timeout : Option Clock.Duration) :
     let current ← lift (source (← h.get) event.token)
     let some fd ← h.readiness.upgrade current.fd
       | throw (.invalidProgram "readiness event for closed source description")
-    -- Returned strong ref is held until its source processing iteration.
     if h.readiness.id fd != event.token then
       h.readiness.dropFd fd
       throw (.invalidProgram "host event token/FD identity mismatch")

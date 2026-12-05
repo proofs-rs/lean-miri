@@ -76,7 +76,6 @@ private def pair (bytes : Array UInt8 := #[1]) (count : Nat := 1) : User := {
   readiness := {watched := #[(⟨0⟩,{}),(⟨1⟩,{})]}
   sockets := {virtual := #[virtual 0 1 bytes,virtual 1 0]} }
 
--- The opt-in callback cannot change the legacy default callback computation.
 private theorem legacy_callback (h : FileMachine.Hooks Unit User Nat Nat O) (ref : F)
     (legacy : h.onLastDropWithId = none) :
     FileMachine.destroyReference h ref = h.onLastDrop ref.value := by
@@ -93,7 +92,6 @@ private def checkVirtual : IO Unit := do
     "source socket/watched state was not removed"
   check (closed.machine.user.readiness.delayed.size == 1 && closed.machine.user.readiness.delayed[0]!.id == ⟨1⟩)
     "close did not transfer the real peer reference to delayed readiness"
-  -- Processing a delayed owned reference eventually releases its retain.
   let consumed := {closed with machine := {closed.machine with user := {closed.machine.user with
     readiness := {closed.machine.user.readiness with delayed := #[]}}}}
   let consumed ← success (FileMachine.dropReference bound.files (fd 1 (.other (.virtualSocket ⟨1⟩))) consumed)
@@ -103,7 +101,6 @@ private def checkVirtual : IO Unit := do
   let deadPeer := {pair with ownership := ⟨#[⟨reference,1⟩]⟩}
   let dead ← success (FileMachine.dropReference bound.files reference (initial deadPeer))
   check (dead.machine.user.readiness.delayed.isEmpty) "dead peer was resurrected"
-  -- Both outer release APIs must use the real payload, not a caller's forged value.
   let forged := fd 0 (.other (.eventFd ⟨99⟩))
   for drop in [FileMachine.dropReference bound.files, ReadinessMachine.dropFd bound] do
     let state ← success (drop forged (initial pair))

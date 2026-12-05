@@ -32,7 +32,6 @@ def hooks (core : Except StepError Bool := .ok false)
 example : (RunLoop.stepCurrentThread hooks () {}).1.events = [1,3] := by decide
 example : (RunLoop.stepCurrentThread hooks () {}).1.callbackPresent = true := by decide
 example : (RunLoop.stepCurrentThread hooks () {}).1.origin = 0 := by decide
--- Empty core stack and Pending succeed without thread termination or program exit.
 example : (RunLoop.stepCurrentThread hooks () {}).2 = .ok () := by decide
 example : (RunLoop.stepCurrentThread (hooks (.ok false) (.ok .ready)) () {}).1.events = [1,3,5] := by decide
 example : (RunLoop.stepCurrentThread (hooks (.ok true)) () {}).1.events = [1] := by decide
@@ -48,7 +47,6 @@ example : (RunLoop.iteration (hooks (.ok false) (.ok .pending) false false (.sle
 example : RunLoop.reportsUB (.termination (.treeBorrowsUb "x")) = true := by decide
 example : RunLoop.reportsUB (.termination .interrupted) = false := by decide
 example : RunLoop.reportsUB (.termination (.exit 0 true)) = false := by decide
--- DeadLocal is a source UB constructor, not a blanket stack-error conversion.
 example : RunLoop.reportsUB (.stack (.localExpectedLive 1)) = true := by decide
 example : RunLoop.reportsUB (.stack (.invalidLocal 1 0)) = false := by decide
 example : RunLoop.reportsUB (.stack .emptyStack) = false := by decide
@@ -59,11 +57,9 @@ def takeFail : RunLoopHooks State Unit Unit := { hooks with
   takeStackEmptyCallback := fun s => (log 2 s, .error (.invalidProgram "take")) }
 example : (RunLoop.stepCurrentThread takeFail () {}).1.events = [1,2] := by decide
 example : (RunLoop.stepCurrentThread (hooks (.ok false) (.ok .ready)) () {}).2 = .ok () := by decide
--- Only the termination hook can produce a program exit; Pending is not an exit.
 def exits : RunLoopHooks State Unit Unit := { hooks (.ok false) (.ok .ready) with
   terminateActiveThread := fun _ _ s => (log 5 s, .error (.termination (.exit 0 true))) }
 example : (RunLoop.stepCurrentThread exits () {}).2 = .error (.termination (.exit 0 true)) := by decide
--- A checked restoration failure preserves its state mutation and stops before termination.
 def restoreFails : RunLoopHooks State Unit Unit := { hooks (.ok false) (.ok .ready) with
   restoreStackEmptyCallback := fun _ s =>
     ({ log 4 s with callbackPresent := true }, .error (.invalidProgram "restore")) }

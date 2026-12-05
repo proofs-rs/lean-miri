@@ -2,7 +2,6 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Build Miri.Interpreter.Call before running this check.
 baseline="${1:-68d4f078cc036440929d6fde863cda3583f87d35}"
 mkdir -p scratch
 scratch_dir="$(mktemp -d "$PWD/scratch/call-frame-agreement.XXXXXX")"

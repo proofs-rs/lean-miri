@@ -122,8 +122,6 @@ def main : IO Unit := do
     throw (IO.userError "spurious compare-exchange changed allocation bytes")
   IO.println "atomic-scalar:compare-exchange:success-failure-spurious:ok"
 
-  -- A source validation error occurs after `write_scalar_atomic` has changed
-  -- the allocation. Preserve that byte mutation in the returned error state.
   let badClockState := { initial with concurrency := {
     initial.concurrency with
       global := { initial.concurrency.global with weakMemory := false }
@@ -140,8 +138,6 @@ def main : IO Unit := do
     throw (IO.userError "atomic validation failure discarded the preceding memory write")
   IO.println "atomic-scalar:post-write-validation-error:bytes-preserved"
 
-  -- A malformed weak-memory allocation payload is an invariant failure before
-  -- the write, not an accidental successful fallback.
   let missingBuffers := { initial with concurrency := {
     initial.concurrency with weakMemoryAllocation := none
   }}

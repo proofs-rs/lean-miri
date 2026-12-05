@@ -77,7 +77,6 @@ def hasTrivialAbi (q : Queries Ty S) : Nat → TyAndLayout Ty → M S Bool
       if info.transparent then
         let mut result := true
         for index in List.range layout.layout.fields.count do
-          -- Source try_fold still iterates after false, but && suppresses its queries.
           if result then result ← hasTrivialAbi q fuel (← q.field layout index)
         pure result
       else if info.reprC then pure false
@@ -218,7 +217,6 @@ def layoutCompat [DecidableEq Ty] (q : Queries Ty S) (fuel : Nat)
   let left := thinPointer caller
   let right := thinPointer callee
   if let (some left,some right) := (left,right) then return left == right
-  -- Rust tuple construction evaluates both pointee queries before matching.
   let left ← pointee q caller.ty
   let right ← pointee q callee.ty
   if let (some left,some right) := (left,right) then

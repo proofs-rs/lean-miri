@@ -268,8 +268,6 @@ assert any(method["instance_id"] is not None and instances[method["instance_id"]
 assert any(instances[binding["drop_instance"]]["instance_kind"].get("shim_kind") == "drop_glue"
            and instances[binding["drop_instance"]]["kind"] == "instance_mir" for binding in bindings)
 
-# A TLS `ThreadLocalRef` contains exact compiler metadata. Runtime allocation
-# and destruction are interpreter semantics, not synthetic exporter payload.
 tls_refs = []
 for block in pool_entry(doc, "bodies", bodies["read_tls"]["body"])["basic_blocks"]:
     for statement in block["statements"]:
@@ -297,7 +295,6 @@ def check_allocation_refs(value):
 
 check_allocation_refs([doc["bodies"], doc["instances"], doc["allocations"]])
 
-# Every encountered operation in a successful document has typed semantics.
 for body in doc["bodies"]:
     for block in body["basic_blocks"]:
         for statement in block["statements"]:

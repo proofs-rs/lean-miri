@@ -66,7 +66,6 @@ def main : IO Unit := do
   | other => throw (IO.userError s!"all-uninitialized copy did not clear destination init bits: {other}")
 
   let uninitSelf ← uninitAllocation 6
-  -- The new pin checks repeated-copy restrictions before the uninit fast path.
   match Allocation.copyRepeatedly uninitSelf (range 0 2) (size 1) 2 (size 8) true false uninitSelf with
   | .error .repeatedCopyRequiresNonoverlapping _ => pure ()
   | _ => throw (IO.userError "uninitialized repeated copy bypassed nonoverlapping requirement")

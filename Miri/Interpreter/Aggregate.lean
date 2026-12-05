@@ -63,7 +63,6 @@ def writeAggregate (h : AggregateHooks P S C V) (choice : C)
       pure (0, dest, none)
   if activeField.isSome && operands.size != 1 then
     throw (.invalidProgram "union aggregate requires exactly one operand")
-  -- MIR Adt activeField identifies the single initialized union field.
   if activeField.isSome then h.writeUninit choice dest
   for index in [:operands.size] do
     let some operand := operands[index]? | throw (.invalidProgram "aggregate operand index")

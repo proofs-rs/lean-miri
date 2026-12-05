@@ -25,7 +25,6 @@ def set (chunkSize : Nat) (endian : Endian) (mask : Mask) (cpu : Nat) : Except S
 
 def initial (chunkSize : Nat) (endian : Endian) (cpuCount : UInt32) : Except StepError Mask := do
   let mut mask : Mask := Vector.replicate 128 0
-  -- Higher CPUs are ignored by source set without any additional effects.
   for cpu in [:min cpuCount.toNat maximumCpus] do
     mask ← set chunkSize endian mask cpu
   return mask
@@ -95,7 +94,6 @@ def setAffinity (h : Hooks P S MD) (pid size mask : OpTy P) (dest : MD) : M S Un
   let some masks ← h.masks | throw (.unsupported "sched_setaffinity unsupported on no_core programs")
   let some thread ← findThread h pid | h.errnoNegOne "ESRCH" dest; return
   if ← h.isNull pointer then h.errnoNegOne "EFAULT" dest; return
-  -- The full supplied range is read even though only its first 128 bytes matter.
   let bytes ← h.readBytes pointer size
   let chunk ← if h.cpuCount == 0 then pure 0 else h.chunkSize
   let mask ← lift (fromBytes chunk h.endian h.cpuCount bytes)

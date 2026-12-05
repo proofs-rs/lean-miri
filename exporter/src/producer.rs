@@ -36,7 +36,6 @@ pub(super) struct Evidence {
     deduplicate_diagnostics: bool,
     qualification: &'static str,
 }
-// Alphabetical field order preserves the existing manifest hash input exactly.
 #[derive(serde::Serialize)]
 struct ManifestKey<'a> {
     crate_name: &'a str,

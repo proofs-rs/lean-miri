@@ -24,8 +24,6 @@ abbrev Context Os R H D B Poll Instant System Native Profiler C Raw Listener Tcp
     (Assembly Os R H D CpuAffinity.Mask B Poll Instant System Native Profiler
       Raw Listener TcpStream Error C Meta Path Zone Timestamp)
 
-/- Internal assembly edge used by the Windows startup implementation. The
-public raw-leaf constructor below does not accept a guest hook replacement. -/
 set_option autoImplicit false in
 def makeWithSourceConnection
     {Os R H D B Poll Instant System Native Profiler C Raw Listener TcpStream Error
@@ -118,8 +116,6 @@ def makeWithSourceConnection
         sourceLeaves.foreignSource.alignment sourceLeaves.foreignSource.stringScanBudget with
       | .ok memory => pure memory
       | .error error => throw error
-    -- Only EnvironmentMemory's unused payload parameter changes here. Every
-    -- effect and lens is retained from this exact Core context.
     let memory : EvalWindowsEnvironmentConstruction.Memory Os R EvalSyncPayload.Payload H D
         (Other Raw Listener TcpStream Error) CpuAffinity.Mask B
         (Host Poll Instant System H D Raw Listener TcpStream Error Native Profiler) C := {

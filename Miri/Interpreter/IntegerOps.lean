@@ -121,7 +121,6 @@ private def shift (op : BinOp) (left right : IntegerValue) (l r : Int) :
   return .scalar value
 
 def binary (op : BinOp) (left right : IntegerValue) : Except IntegerOpError IntegerResult := do
-  -- Source checks both scalar sizes before choosing an operator branch.
   let l ← decode left
   let r ← decode right
   if op == .Shl || op == .ShlUnchecked || op == .Shr || op == .ShrUnchecked then

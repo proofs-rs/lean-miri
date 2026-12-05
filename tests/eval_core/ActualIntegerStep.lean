@@ -86,8 +86,6 @@ private def runPrepared (prepared : Input.CompilerProviders.Prepared) : Except S
   let imported := Input.CompilerGlobals.importGraph prepared.runtime.target prepared.program
     (MemoryState.empty : MemoryState Provenance Miri.TreeBorrows.BorrowTree MiriMemoryKind)
   let image ← imported.outcome
-  -- Match canonical EvalPreparation: preserve the supplied raw-ID frontier
-  -- and crosswalk before any runtime allocation or byte-key attachment.
   let memory ← Input.CompilerAllocIdWorld.install
     prepared.program.input.compilerAllocIdWorld prepared.program.input.allocations imported.memory
   let arrays ← prepared.initialArrays
@@ -109,8 +107,6 @@ private def runPrepared (prepared : Input.CompilerProviders.Prepared) : Except S
     fixedScheduling := false, trackOutdatedLoads := false, weakMemory := true
     backend := .vclocks, trackedTags := some #[], validation := .Shallow
     alignment := .Int, affinity := none, muteOutput := true, hostUsizeBits := 64 }
-  -- Finite actual source address choices for this stack-allocation prefix.
-  -- Any other source choice site or tape exhaustion remains an execution error.
   let initial ← (Input.InitialMachine.create (Os := Unit) (R := Unit) (P := Unit)
     (H := Unit) (D := Unit) (O := String) (Aff := Unit) (B := Unit)
     machineConfig memory arrays

@@ -11,8 +11,6 @@ private def replace (j : Json) (key : String) (value : Json) : Except String Jso
   | .obj fields => .ok (Json.mkObj ((key, value) :: fields.toList.filter (·.1 != key)))
   | _ => .error "expected object"
 
--- Schema 15 carries pattern range bounds as type-constant valtrees; scalar
--- layout ranges themselves are calculated from the type, not serialized.
 private def changeBound (root : Json) (id : Nat) (bits : Json) : Except String Json := do
   let constants ← (← field root "type_constants").getArr?
   let some constant := constants[id]? | throw "pattern bound constant missing"

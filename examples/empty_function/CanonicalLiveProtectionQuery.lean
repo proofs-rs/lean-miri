@@ -56,7 +56,6 @@ theorem query (s : Static) (metadata : Metadata s) (profile : Profile s)
     (info : AllocationInfo) (classification : before.memory.getAllocInfo id = .ok info)
     (data : info.kind = .liveData)
     (selected : ChoiceAdmission.SelectedId p id) (backing : InputDraft.Backing s p.before id)
-    -- Successful protection is observed, rather than assumed at caller admission.
     (afterState : State)
     (success : TypedRetag.protectInPlaceFunctionArgument s.cfg.retag s.limits.retag place
       (LocalUnit.current frames frame before) = .ok () afterState)

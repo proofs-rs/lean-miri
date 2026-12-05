@@ -71,7 +71,6 @@ def export(source, output, env, *, roots=(), reference=False, expected=0, extra=
 
 
 def reference_check(output, race):
-    # A compiler failure is never evidence of expected guest UB.
     import sys
     sys.path.insert(0, str(ROOT / 'tools'))
     import importlib.util

@@ -54,19 +54,12 @@ private def allOrders : List (List Event) := [
 private def firstScStoreBuffer : StoreBuffer Nat :=
   (StoreBuffer.new (some 0)).storeImpl 1 ix1 ThreadClockSet.default.clock true VClock.default
 
--- Kernel-check the real `storeImpl` for this initial-clock state: the zero
--- initial write is marked SC and the first store leaves two entries.
 theorem first_sc_store_marks_initial_write :
     firstScStoreBuffer.oldest.isSeqCst = true := by decide
 
 theorem first_sc_store_retains_one_newer_write :
     firstScStoreBuffer.newer.length = 1 := by decide
 
--- A kernel-checked query against the actual `fetchChoices` implementation at
--- this concrete two-entry buffer and default reader clocks. The all-clock
--- strengthening is proved independently in `SelectorProof195.lean` for
--- arbitrary writer and reader clocks. Runtime enumeration here still covers
--- every candidate at all six event orders in the operational projection.
 theorem first_sc_default_clock_load_selects_newer :
     (StoreBuffer.fetchChoices firstScStoreBuffer true ThreadClockSet.default).map
       (fun choice => (choice.position, choice.element.val)) = [(1, some 1)] := by
@@ -91,7 +84,6 @@ private def makeInitial : Except String ProjectionState := do
   let global0 := GlobalState.initial true true
   let global1 ← (global0.threadCreated manager1 a none).mapError fun e => s!"vector clock A: {reprStr e}"
   let global2 ← (global1.threadCreated manager2 b none).mapError fun e => s!"vector clock B: {reprStr e}"
-  -- These are separate source allocations, as in the fixture's two AtomicU32s.
   let allocationX := VClockAlloc.newAllocation
     (ByteSize.ofU64 4 (by decide)) VTimestamp.ZERO ix0
   let allocationY := VClockAlloc.newAllocation
@@ -252,9 +244,6 @@ private def hasBothZero : Except String (List (Nat × Nat)) → Bool
 private def before (events : List Event) (first second : Event) : Bool :=
   events.idxOf first < events.idxOf second
 
--- Kernel-checked linearization sanity lemma. The connected transition run
--- below is executable-checked against Miri's source-extracted candidate rule;
--- this lemma by itself is not the operational connection.
 private def serialOutcome (events : List Event) : Nat × Nat :=
   (if before events .bStore .aLoad then 1 else 0,
    if before events .aStore .bLoad then 1 else 0)

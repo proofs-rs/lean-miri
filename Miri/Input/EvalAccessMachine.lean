@@ -35,9 +35,6 @@ def make (p : CompilerProviders.Prepared) (image : AllocationImage.Imported)
     diagnostic := fun _ _ _ => pure ()
     weakMemoryWrite := fun id range => MemoryExtras.nonAtomicWrite extras id range
     syncAccess := fun write id range => MemoryExtras.syncAccess extras write id range
-    -- AllocationAccess commits Miri-owned extras in memory.live before every
-    -- success/error result; touched is a borrowed diagnostic snapshot, not a
-    -- second owner or an independent state-mutating policy.
     retainTouched := fun machine _ => machine
     memoryError := MemoryErrors.operand }
 end Miri.Input.EvalAccessMachine

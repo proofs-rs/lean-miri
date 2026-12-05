@@ -1223,8 +1223,6 @@ def removeUnreachableTags (tree : BorrowTree)
     match result.outcome with
     | .error error => return { tree := current, outcome := .error error }
     | .ok () => pure ()
-  -- Rust's `UniValMap::PartialEq` ignores trailing `None` values. Canonicalize
-  -- the nested maps before the range map's structural equality check.
   current := { current with locations := current.locations.modifyAll fun _ loc =>
     trimLocationForRangeEquality loc }
   let merged := current.locations.mergeAdjacentThorough

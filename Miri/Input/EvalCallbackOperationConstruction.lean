@@ -119,8 +119,6 @@ def ioOperations [DecidableEq MiriMemoryKind]
       (EvalCallbackSourceConstruction.IoOperations Os R P H D
         (Other Raw Listener TcpStream Error) Aff B Poll Instant System Native Profiler
         Error EvalUnixFdConstruction.ArrayCursor Meta) := do
-  -- The dispatch component is parameterized over the actual path/iterator
-  -- backend types; recover the host-state `u64` compiler query at use time.
   let u64Layout : EStateM StepError
       (State Os R P H D Aff B Poll Instant System Native Profiler Raw Listener TcpStream Error)
       LocalLayout := do

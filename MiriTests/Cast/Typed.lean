@@ -6,7 +6,6 @@ private def log (name : String) (value : A) : RvalueM Trace A := do
   modify (· ++ [name]); pure value
 private def blocked (name : String) : RvalueM Trace A := do
   modify (· ++ [name]); throw (.unsupported name)
--- Explicit fixture type table: u8/u32/f16/f32/raw pointer/capturing closure/fn pointer.
 private def layout (id : Nat) : TyAndLayout MIR.TyId :=
   let bytes : UInt64 := if id == 0 then 1 else if id == 1 || id == 3 then 4 else if id == 2 then 2 else 8
   let align : Align := if bytes == 1 then ⟨0⟩ else if bytes == 2 then ⟨1⟩ else if bytes == 4 then ⟨2⟩ else ⟨3⟩
@@ -75,18 +74,13 @@ private def run (value : OpTy AllocId) (kind : MIR.CastKind) (target dest : Nat)
 example : (run (op 0 (.scalar (.fromScalarInt (.ofUInt8 42)))) .IntToInt 1 1).2 = .ok () := by decide
 example : (run (op 0 (.scalar (.fromScalarInt (.ofUInt8 42)))) .IntToInt 1 1).1 =
   ["validity","type:0","read","type:0","type:1","type:0","type:1","write"] := by decide
--- Layout resolution must fail before source validity/read.
 example : (run (op 0 .uninit) .IntToInt 99 1).1 = ["layout"] := by decide
--- Scalar extraction fails before target type query on float conversion.
 example : (run (op 2 .uninit) .FloatToInt 1 1).1 = ["validity","type:2","read","type:2"] := by decide
 example : (run (op 5 .uninit) .IntToInt 1 1).1 = ["validity","type:5"] := by decide
--- Transmute skips source validity and checks sizes before its required copy.
 example : (run (op 0 .uninit) .Transmute 0 0).1 = ["copy"] := by decide
 example : (run (op 0 .uninit) .Transmute 1 1).2 = .error (.undefinedBehavior "transmute size mismatch") := by decide
 example : (run (op 2 (.scalar (.fromScalarInt (.ofUInt16 15360)))) .FloatToFloat 3 3).2 = .ok () := by decide
 
--- Pinned cast.rs permits every concrete sized pointee, including tuples, to
--- unsize to dyn. The compiler's exact vtable query remains mandatory.
 private def tupleHooks : CastHooks AllocId Trace Unit (TyAndLayout MIR.TyId) := {
   hooks with
   typeInfo := fun _ ty =>

@@ -98,9 +98,7 @@ abbrev finishStatement (oldIndex : Nat) (outcome : StepResult State Unit) :
       return (state, .error (.stack .emptyStack))
     let .mir currentLoc := current.location |
       return (state, .error .expectedMirLocation)
-    -- Advance the current location, not the saved location: callbacks may change it.
     let next := { currentLoc with statementIndex := currentLoc.statementIndex + 1 }
-    -- Source increments without re-validating the location against its body.
     let index := state.stack.frames.size - 1
     if h : index < state.stack.frames.size then
       let stack := { state.stack with frames := state.stack.frames.set index (

@@ -33,8 +33,6 @@ def generate(root):
     miri = checked(root, "upstream/miri-source/src/data_structures/range_object_map.rs")
     abi = checked(root, "upstream/rustc-source/compiler/rustc_abi/src/lib.rs")
     allocation = checked(root, "upstream/rustc-source/compiler/rustc_middle/src/mir/interpret/allocation.rs")
-    # `find_offset` is made public only so the differential harness can inspect
-    # Rust's private search result; its body is otherwise copied verbatim.
     miri = miri.replace("    fn find_offset(&self, offset: Size)",
                         "    pub fn find_offset(&self, offset: Size)", 1)
     if miri.count("pub fn find_offset(&self, offset: Size)") != 1:

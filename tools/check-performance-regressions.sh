@@ -8,8 +8,6 @@ export PATH="$ELAN_HOME/bin:$PATH"
 export LEAN_NUM_THREADS="${LEAN_NUM_THREADS:-1}"
 flock --no-fork /tmp/lean-miri-lake-build.lock lake build +Miri:olean +MiriTests:olean +Miri.OperationalSafety:olean +Miri.Frontend.ImportMIR:olean +Miri.Input.ExecutionChoicePolicy:olean +NativeRunner:olean source_abi_boundary_tests
 python3 tests/input/build_id_fixtures.py
-# Performance readers need genuine successful exports, independently of the
-# synthetic ID cases. Regenerate them with the current pinned producer.
 export CARGO_HOME="${LEAN_MIRI_CARGO_HOME:-${CARGO_HOME:-$PWD/.cargo}}"
 export RUSTUP_HOME="${LEAN_MIRI_RUSTUP_HOME:-${RUSTUP_HOME:-$PWD/.rustup}}"
 export MIRI_SYSROOT="${MIRI_SYSROOT:-$PWD/scratch/lake/miri-sysroot}"
@@ -22,7 +20,6 @@ rustup run "$performance_toolchain" cargo build --locked --offline --manifest-pa
 exporter/target/debug/lean-miri-mir-exporter \
   --output scratch/decoder-id-inputs/genuine-mir-features.json --root direct_tag_value --root get_vtable_root --root as_trait_object --root as_drop_trait_object --root call_trait_object --root make_link --root promoted_ref --root byte_string --root pointer_slice --root get_static_ptr --root read_tls --root id --root array_len --root exercise exporter/fixtures/mir_features.rs \
   --crate-type=lib --crate-name=mir_features
-# Retain exact type-name catalog controls alongside indexed preparation checks.
 exporter/target/debug/lean-miri-mir-exporter \
   --output scratch/decoder-id-inputs/genuine-fresh.json --root root -- \
   tests/fixtures/caller_location/type_name.rs --crate-type=lib --crate-name=performance_type_name \

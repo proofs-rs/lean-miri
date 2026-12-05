@@ -82,7 +82,6 @@ def advance (h : Hooks S C) (choice : C) (runtime : Runtime) : RvalueM S Runtime
       h.singleStep choice pid
       pure { runtime with phase := .faultStep pid prep }
   | .faultStep pid _ =>
-    -- Exactly one wait, without wait_for_signal's automatic continuation.
     match ← h.wait choice (some pid) false with
     | .error _ => pure { runtime with phase := .died none }
     | .ok status =>

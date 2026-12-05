@@ -3,10 +3,6 @@ import Miri.Interpreter.ValidityMachine
 
 namespace MiriTests.PointerPlaceKernel
 
-/- Source-level kernel regressions for the constructor used by the proposed
-   pollfd path: the caller-supplied target array element layout is authoritative,
-   the raw pointer carries no dynamic metadata, and the helper's sized guard is
-   retained. These propositions are checked by Lean's kernel, not native_decide. -/
 namespace PollPointerPlaceAudit
 open Miri.ABI Miri.Memory Miri.Interpreter
 

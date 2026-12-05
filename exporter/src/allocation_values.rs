@@ -59,7 +59,6 @@ impl Allocation {
 pub(super) enum Entry {
     Single(Allocation),
     Functions {
-        // Grouping must preserve both pointer identity and the compiler reservation history.
         kind: &'static str,
         instance_id: u64,
         identities: Vec<[u64; 2]>,
@@ -94,7 +93,6 @@ pub(super) fn compact(nodes: Vec<Allocation>) -> Vec<Entry> {
 
 #[derive(Default)]
 pub(super) struct ByteImages {
-    // Equal bytes may share storage while their allocations retain independent identities.
     ids: std::collections::HashMap<Vec<u8>, u64>,
     images: Vec<String>,
 }

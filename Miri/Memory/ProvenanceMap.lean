@@ -238,8 +238,6 @@ def mergeBytes [DecidableEq Prov] (pointerSize : Size) : Mutation Prov Bool := d
   let original ← EStateM.get
   let some bytes := original.byteFragments | return true
   if !bytes.isEmpty && pointerSize.bytes == 0 then throw .pointerSizeZero
-  -- Each successful iteration removes at least one fragment. A bounded loop
-  -- over the initial byte-map cardinality is therefore sufficient.
   for _ in [:bytes.size] do
     let current ← EStateM.get
     let remaining := current.byteFragments.getD #[]

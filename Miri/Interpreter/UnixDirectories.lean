@@ -71,7 +71,6 @@ def openDir (h : Hooks S F D P HM T E K R Ent) (name : OpTy Provenance) : M S UI
   match ← h.readDir name with
   | .error error => IoError.setLastError h.paths.metadata.errors (.host error); return 0
   | .ok readDir =>
-    -- Host ReadDir is dropped on all failing setup branches; successful transfer owns it.
     onError (do
       let .ok directory ← h.openDirectory name
         | throw (.unsupported "cannot opendir: failed to create directory handle")

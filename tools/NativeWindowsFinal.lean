@@ -328,7 +328,6 @@ private def initialInputs : Array ExecutionChoices.Input :=
   let allocation := (Array.replicate 512 ()).flatMap fun _ =>
     #[.boolean .addressReuse false, .index .addressSlack 0]
   let original := allocation ++ Array.replicate 8192 (.index .addressSlack 0)
-  -- Prior immutable run2 established this exact requested source site.
   original.extract 0 42 ++ #[.index .globalSalt 0] ++ original.extract 42 original.size
 
 private inductive ChoiceRepair where

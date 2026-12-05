@@ -71,7 +71,6 @@ def mutexInit (h : Hooks S R T) (op attr : OpTy Provenance) : M S Unit := do
     let .mutexAttr kind ← PthreadObjects.get h.objects .mutexAttr attr
       | throw (.invalidProgram "pthread mutex attribute metadata dynamic type mismatch")
     pure (kind.getD .Default)
-  -- Source dereferences the object before constructing the new reference.
   let object ← h.objects.deref op .mutex
   let ref ← h.objects.newMutex
   PthreadObjects.createAt h.objects object (.mutex ref kind)

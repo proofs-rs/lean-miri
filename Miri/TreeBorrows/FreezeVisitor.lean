@@ -65,7 +65,6 @@ private def wholeUnsafeCell (h : Hooks P S) (startAddress : Size)
     (place : MPlaceTy P) (action : AllocRange → Bool → M S Unit) : VM S Unit := do
   let dynamic ← lift (h.sizeAndAlign place)
   let size := dynamic.map Prod.fst |>.getD place.layout.layout.size
-  -- Source omits even the address assertion for an empty UnsafeCell.
   if size != Size.ZERO then unsafeCellAction startAddress place.mplace.ptr.offset size action
 
 /-- Depth-bounded executable visitor. The budget bounds recursive projection
@@ -85,17 +84,14 @@ private def visitValue (h : Hooks P S) (startAddress : Size)
     else if let .Union _ := place.layout.layout.fields then
       wholeUnsafeCell h startAddress place action
     else if let .Multiple .. := place.layout.layout.variants then
-      -- Never read the discriminant of a non-Freeze multi-variant value.
       wholeUnsafeCell h startAddress place action
     else
-      -- Source ValueVisitor::walk_value type-kind priority.
       if ← lift (h.isDynamic ty) then
         let inner ← lift (h.unpackDynTrait place)
         visitValue h startAddress action remaining inner
         return
       if ← lift (h.isBox ty) then
         let (_, allocator) ← lift (h.projectBox place)
-        -- The inherited visit_box does not recurse through the pointer.
         visitValue h startAddress action remaining allocator
         return
       if ← lift (h.isTooGeneric ty) then throw (.invalidProgram "TooGeneric in value visitor")

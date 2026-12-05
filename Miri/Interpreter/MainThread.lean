@@ -94,7 +94,6 @@ def callMain (target : RuntimeTargetDataLayout) (queries : MainThreadQueries P E
     let mainPointer ← queries.fnPointer entryInstance
     let mainPointerLayout ← queries.layoutOf signature.fnPointerType
     let pointerScalar := Scalar.fromPointer target.base mainPointer
-    -- Source explicitly ignores declared SIGPIPE and always uses DEFAULT=0.
     let sigpipe ← match Scalar.fromUInt (BitVec.ofNat 128 0) queries.u8Layout.layout.size with
       | .ok scalar => pure scalar
       | .error error => throw (.scalar error)

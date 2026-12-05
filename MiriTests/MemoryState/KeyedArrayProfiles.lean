@@ -19,10 +19,10 @@ private def collisionKey (row : CollisionKey × Nat) : CollisionKey := row.1
 private def wrongIssuedProfile : KeyedArray UInt64 AllocId (fun (_ : AllocId) => 0) :=
   KeyedArray.empty (fun (_ : AllocId) => 0)
 
-/- The public MemoryState constructor now fixes each table's extraction profile
-in its argument type. A caller cannot inject a table indexed by a different
-function, even through the constructor. -/
-/- error: Application type mismatch -/
+
+
+
+
 #guard_msgs (error, substring := true) in
 #check (MemoryState.mk (Prov := Unit) (Extra := Unit) (MachineKind := Unit)
   1 false wrongIssuedProfile {} {}

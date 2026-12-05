@@ -169,8 +169,6 @@ private def runPrepared (prepared : Input.CompilerProviders.Prepared) : Except S
   let imported := Input.CompilerGlobals.importGraph prepared.runtime.target prepared.program
     (MemoryState.empty : MemoryState Provenance Miri.TreeBorrows.BorrowTree MiriMemoryKind)
   let image ← imported.outcome
-  -- Match canonical EvalPreparation: preserve the supplied raw-ID frontier
-  -- and crosswalk before any runtime allocation or byte-key attachment.
   let memory ← Input.CompilerAllocIdWorld.install
     prepared.program.input.compilerAllocIdWorld prepared.program.input.allocations imported.memory
   let arrays ← prepared.initialArrays

@@ -6,7 +6,6 @@ private def rejected (action : IO Unit) : IO Unit := do
   let failed ← try action; pure false catch _ => pure true
   require failed "expected explicit bridge failure"
 private def decodeChecks : IO Unit := do
-  -- status=error, kind=Interrupted, raw present, raw=-123, count=0.
   let wire := ByteArray.mk #[1,0,0,0,13,0,0,0,1,0,0,0,133,255,255,255,0,0,0,0,0,0,0,0]
   match ← NativeStdioHost.decodeResponse wire with
   | .error e => require (e.kind == .Interrupted && e.raw == some (-123 : Int32)) "signed errno bits lost"

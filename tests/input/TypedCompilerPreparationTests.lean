@@ -16,7 +16,6 @@ private def tables (program : LoweredProgram) :=
   (program.bundle.spans, program.bundle.definitions, program.bundle.typeConstants)
 
 private def checkInlineScopes (program : LoweredProgram) : IO Unit := do
-  -- Scope preparation rejects contradictions even when nobody queries that instance.
   let some body := program.bundle.bodies[0]? |
     throw (IO.userError "fixture has no body for inline scope preparation")
   let some callee := program.input.instances[0]? |

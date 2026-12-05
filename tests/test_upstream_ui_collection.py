@@ -74,7 +74,7 @@ class CollectionTests(unittest.TestCase):
                     export_timeout=1, timeout=1, memory_limit=None, keep_inputs=False)
                 with patch.object(driver, 'SOURCES', sources), patch.object(driver, 'invoke', return_value=1) as invoke:
                     record = driver.run_case(case, settings, {}, output)
-                self.assertEqual(record['status'], 'export_failed')  # mocked launch, no safety claim
+                self.assertEqual(record['status'], 'export_failed')
                 command = invoke.call_args.args[0]
                 self.assertNotIn('--crate-name=upstream_ui', command)
                 if case.path.endswith('directive-name.rs'):
@@ -162,7 +162,6 @@ class CollectionTests(unittest.TestCase):
             self.assertFalse(collector.collect(root, {'a': [], 'b': []}, 2, 'pin')['passed'])
 
     def test_expected_ub_export_exit_requires_the_full_reference_oracle(self):
-        # Fake tools exercise admission/failure propagation, not MIR semantics.
         case = next(c for c in discover() if c.id == 'fail/validity/invalid_bool.rs')
         line = case.errors[0][0]
         config = runtime_profile([]) | {'same_tcx': True}
@@ -296,7 +295,6 @@ sys.exit(CODE)
                     raw_log = (Path(record['directory']) / 'lean.log').read_bytes()
                     self.assertIn(b'upstream_result:', raw_log)
                     self.assertIn(b'guest-stderr\x00\xff', raw_log)
-            # A stale channel from another attempt is never opened or truncated.
             args.timeout = 10
             output = root / 'control-stale'
             output.mkdir()
@@ -314,7 +312,6 @@ sys.exit(CODE)
             self.assertEqual(len(stale_paths), 1)
             self.assertNotEqual(Path(record['control_path']), stale_paths[0])
             self.assertEqual(stale_paths[0].read_bytes(), b'stale untrusted control\n')
-            # A failure before Popen still closes the private parent descriptor.
             output = root / 'control-launch-error'
             output.mkdir()
             original_invoke = driver.invoke

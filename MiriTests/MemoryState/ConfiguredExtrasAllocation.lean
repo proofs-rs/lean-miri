@@ -100,8 +100,6 @@ private def backtraceChecks : IO Unit := do
   unless removed.user.payload.registry.allocations.map Prod.fst == #[secondId] &&
       ((removed.user.payload.registry.allocations[0]?).bind (·.2.backtrace)) == secondTrace do
     throw (IO.userError "trace removal lost an unrelated allocation's trace")
-  -- Diagnostic/tree failures precede the new collection boundary. Their
-  -- already performed mutations must retain the pre-existing API behavior.
   let diagnosticFailure := {collecting with
     allocationBacktrace := none
     diagnostic := fun id _ _ => do

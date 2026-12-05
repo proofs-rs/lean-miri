@@ -97,8 +97,6 @@ def parse_events(log, terminal_cursor):
 
 def source_sites(snapshot):
     document = load_mir_document(snapshot)
-    # A frame carries its concrete instance ID. Bodies and resolved callees
-    # are typed pool references; definition IDs do not identify instantiations.
     bodies = []
     for instance_id, instance in enumerate(document["instances"]):
         if instance.get("body") is None:
@@ -182,10 +180,6 @@ def check(snapshot, run_log):
     need(step_ends[-1] <= int(terminal_cursor),
          "last coreStep end cursor exceeds terminal choice cursor")
 
-    # Core step traces record the current MIR PC immediately before coreStep.
-    # The atomic event executes inside the core::intrinsics::atomic_{load,store}
-    # call dispatched from this wrapper MIR terminator. This captures the
-    # event boundary, unlike the earlier Atomic::{load,store} caller.
     events_seen = []
     worker_thread = {}
     worker_ops = {"child_a": [], "child_b": []}

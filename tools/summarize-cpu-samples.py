@@ -26,8 +26,6 @@ def load_maps(path):
         span, permissions, offset, _, _, name = fields
         start, end = (int(x, 16) for x in span.split('-'))
         offset = int(offset, 16)
-        # Use the ELF header mapping, not executable-map start minus file
-        # offset: lld may add a page between LOAD segments (Lean/Rust PIEs do).
         if offset == 0:
             bases[name] = start
         if 'x' in permissions:
@@ -74,8 +72,6 @@ def summarize(prefix, phases=None, leaf_spans=(), stack_depth=0):
             ('guest_start', 'bootstrap_ready', 'bootstrap'),
             ('bootstrap_ready', 'raw_result', 'guest')]
             if a in events and b in events]
-        # Use only explicitly selected spans known to contain no nested
-        # profiler spans. Reported exclusive times cannot bound parent calls.
         for span in json.loads(Path(phases).read_text()).get('internal_profile_spans', []):
             name = span['provider'] + '.' + span['name']
             if name in leaf_spans:
@@ -108,7 +104,6 @@ def summarize(prefix, phases=None, leaf_spans=(), stack_depth=0):
         timestamp, pc, thread, *callers = record
         threads[str(thread)] += 1
         name = resolve_pc(pc)
-        # Return addresses point just past the call, possibly at a symbol end.
         chain = {name} | {resolve_pc(address - 1) for address in callers if address}
         selected = ['all'] + [phase for start, end, phase in bounds if start <= timestamp < end]
         for phase in selected:

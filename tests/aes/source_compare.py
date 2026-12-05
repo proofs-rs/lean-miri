@@ -33,8 +33,6 @@ cargo_command=[cargo,'--config',str(ROOT/'scratch/lake/cargo-vendor.toml')]
 subprocess.run(cargo_command+['generate-lockfile','--offline','--manifest-path',str(oracle/'Cargo.toml')],env=env,cwd=ROOT,check=True)
 versions={(p['name'],p['version']):p.get('checksum') for p in pinned['package']}
 actual=tomllib.loads((oracle/'Cargo.lock').read_text())
-# The shared offline vendor directory may contain versions from other tasks.
-# Resolve every registry package back to the immutable Miri lock, not latest.
 for package in actual['package']:
  if 'checksum' in package and versions.get((package['name'],package['version']))!=package['checksum']:
   candidates=[p for p in pinned['package'] if p['name']==package['name']]

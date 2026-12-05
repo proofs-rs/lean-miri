@@ -95,7 +95,6 @@ theorem generatedCallerObservation :
       GeneratedBodyVC.windowPrefixPre config limits (fun _ _ => True)
         (fun final => bytesAt 0 final = some (.ok #[99])) (fun _ _ => False)
         (callerRows config) state := by
-  -- bb1 checks the callee result.
   caller_row
   caller_row
   caller_row
@@ -108,7 +107,6 @@ theorem generatedCallerObservation :
   conv => cbv
   validate_caller_false
   caller_row
-  -- bb3 reads and checks the byte written by the callee.
   caller_row
   caller_row
   conv => cbv
@@ -125,7 +123,6 @@ theorem generatedCallerObservation :
   conv => cbv
   validate_caller_false
   caller_row
-  -- bb5 writes through the caller place.
   caller_row
   caller_row
   conv => cbv

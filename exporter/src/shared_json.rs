@@ -15,8 +15,6 @@ impl<T> From<T> for Shared<T> {
     }
 }
 pub(super) struct Payloads<T> {
-    // Complete serialization is the equality key, not a digest. No collision can
-    // merge unequal payloads, including reference IDs, nulls and explicit false.
     ids: HashMap<Vec<u8>, u64>,
     values: Vec<T>,
 }

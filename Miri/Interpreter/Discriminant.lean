@@ -80,7 +80,6 @@ def tagForVariant [PointerProvenance P] (h : DiscriminantHooks P S C V) (choice 
     if variant >= 2^32 || start >= 2^32 || last >= 2^32 then invalid "variant index exceeds u32"
     let tagLayout ← h.tagLayout choice tag
     let size := tagLayout.layout.size
-    -- Source constructs both operands at tag width before its wrapping Add.
     let _ ← liftResult (Memory.Scalar.fromUInt (Prov := P) nicheStart size |>.mapError ScalarOps.scalarError)
     let relative := BitVec.ofNat 128 (variant - start)
     let _ ← liftResult (Memory.Scalar.fromUInt (Prov := P) relative size |>.mapError ScalarOps.scalarError)
@@ -105,7 +104,6 @@ def readTag [PointerProvenance P] (h : DiscriminantHooks P S C V) (choice : C)
       let bits ← liftResult (bits.toBits tagLayout.layout.size |>.mapError ScalarOps.scalarIntError)
       let range ← validRange h tag
       if !range.contains bits then ub "InvalidTag(outside valid range)"
-      -- int_to_int_or_float preserves signed extension before target truncation.
       let extended ← if tagSigned then do
         let integer ← sizeResult (tagLayout.layout.size.signExtend bits)
         pure (BitVec.ofInt 128 integer)

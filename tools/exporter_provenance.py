@@ -16,7 +16,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-try:  # Supports both ``python tools/exporter_provenance.py`` and package imports.
+try:
     from .mir_json import load_mir_document
 except ImportError:  # pragma: no cover - exercised by direct script invocation
     from mir_json import load_mir_document
@@ -112,8 +112,6 @@ def main() -> int:
 
     root = options.root.resolve()
     document_path = options.document.resolve()
-    # Load decoded semantic metadata while file_record below hashes the exact
-    # raw wire bytes that the exporter wrote.
     document = load_mir_document(document_path)
     invocation = document.get("invocation")
     if not isinstance(invocation, dict):
@@ -126,9 +124,6 @@ def main() -> int:
         parser.error("invocation.working_directory is required to resolve compiler paths")
     cwd = Path(cwd_raw).resolve()
 
-    # Modules split out of main.rs affect the producer just as main.rs does.
-    # Record every Rust source under src, with deterministic ordering;
-    # this remains a listed-source manifest, not a build-hermeticity claim.
     project_files = [
         *sorted((root / "exporter/src").rglob("*.rs")),
         root / "exporter/build.rs",

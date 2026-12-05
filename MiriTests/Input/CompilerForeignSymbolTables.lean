@@ -104,8 +104,6 @@ private def callableCandidate (iteration definition : Nat) : Catalog.ForeignCand
 
 private def callableDefinitions : Array DefinitionId := #[⟨1,7⟩, ⟨1,8⟩]
 
--- Two callable identities share the lowering context while retaining distinct
--- dense definitions and the original finalized-table validation.
 #guard match prepare (symbols #[] #[callableCandidate 0 0, callableCandidate 1 1])
     callableDefinitions with
   | .error _ => false

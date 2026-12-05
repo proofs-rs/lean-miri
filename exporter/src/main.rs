@@ -296,7 +296,6 @@ struct ExportContext<'tcx> {
     /// mono identity, but not the unrelated caller-location/target-feature
     /// query family. Remove them when a real MIR demand upgrades the entry.
     symbol_only_instances: HashSet<ty::Instance<'tcx>>,
-    // Metadata references must not seed runtime compiler-query demands.
     metadata_only_instances: HashSet<ty::Instance<'tcx>>,
     pending_instances: Vec<ty::Instance<'tcx>>,
     source_abi_demands: Vec<ty::Instance<'tcx>>,
@@ -375,9 +374,6 @@ impl<'tcx> ExportContext<'tcx> {
             self.note_identity_membership_change(IdentityMembershipSet::SymbolOnly, instance);
         }
         if let Some(id) = self.instance_ids.get(&instance) {
-            // An identity-only symbol-table registration may later become
-            // reachable from an actual MIR call. Upgrade it into the normal
-            // body fixpoint on demand.
             if !self.emitted_instances.contains(&instance)
                 && !self.pending_instances.contains(&instance)
             {
@@ -403,7 +399,6 @@ impl<'tcx> ExportContext<'tcx> {
     /// the selected function. Some rustc symbols have no MIR (and querying
     /// them eagerly can ICE), so callers must request a body separately.
     fn register_instance_identity(&mut self, instance: ty::Instance<'tcx>) -> u64 {
-        // Symbol lookup demands compiler queries even when metadata reserved the ID first.
         if self.metadata_only_instances.remove(&instance) {
             self.note_identity_membership_change(IdentityMembershipSet::MetadataOnly, instance);
         }
@@ -858,10 +853,6 @@ fn select_roots<'tcx>(
             .filter(|def_id| tcx.def_path_str(def_id.to_def_id()) == *requested)
             .collect::<Vec<_>>();
         let had_path_match = !matches.is_empty();
-        // Pinned rustc_mir_transform::is_mir_available uses mir_keys: body
-        // owners (plus generated bodies/constructors), not every HIR item.
-        // Path-transparent foreign blocks inside a function can print the
-        // same def-path as that function, but cannot be exported as MIR roots.
         matches.retain(|def_id| {
             tcx.is_mir_available(def_id.to_def_id())
                 && !is_required_trait_method(tcx, def_id.to_def_id())
@@ -1059,7 +1050,7 @@ fn runtime_target_data_layout_json(tcx: TyCtxt<'_>) -> Result<producer::TargetDa
     let dl = &tcx.data_layout;
     let llvm = tcx.sess.target.data_layout.to_string();
     let mut spaces: Vec<(AddressSpace, bool)> = Vec::new();
-    let mut default_fat = false; // TargetDataLayout::default PointerSpec._is_fat.
+    let mut default_fat = false;
     for directive in llvm.split('-') {
         let parts = directive.split(':').collect::<Vec<_>>();
         if parts.len() < 3 || !parts[0].starts_with('p') {
@@ -1073,7 +1064,6 @@ fn runtime_target_data_layout_json(tcx: TyCtxt<'_>) -> Result<producer::TargetDa
         let space = if prefix.is_empty() {
             0
         } else {
-            // This string was already successfully parsed by pinned rustc.
             prefix
                 .parse::<u32>()
                 .expect("validated LLVM pointer address space")
@@ -1232,8 +1222,6 @@ fn runtime_catalogs_json<'tcx>(
         .filter(|instance| tcx.is_foreign_item(instance.def_id()))
         .map(|instance| tcx.symbol_name(*instance).name)
         .collect::<Vec<_>>();
-    // These source match arms precede target-specific dispatch. Unknown
-    // foreign declarations need their identity/ABI, not unrelated OS queries.
     let c_shim = names.iter().any(|name| {
         matches!(
             *name,
@@ -1255,7 +1243,6 @@ fn runtime_catalogs_json<'tcx>(
                 | "wcslen"
         )
     });
-    // helpers.rs::read_wchar_t_str uses u16 on Windows and libc::wchar_t elsewhere.
     os_shims |= names.contains(&"wcslen") && tcx.sess.target.os != rustc_target::spec::Os::Windows;
     let miri_shim = names.iter().any(|name| name.starts_with("miri_"));
     let no_alloc = rustc_symbol_mangling::mangle_internal_symbol(
@@ -1359,9 +1346,6 @@ impl ExportCallbacks {
                 .crate_types()
                 .contains(&rustc_structures::CrateType::Executable)
             {
-                // Resolve the entry point before allocator_world::capture freezes
-                // its final source AllocId sentinel. No exporter query may occur
-                // between that capture and Miri's actual evaluation.
                 Some(miri::entry_fn(tcx))
             } else {
                 None
@@ -1416,10 +1400,7 @@ impl ExportCallbacks {
             .filter(|def_id| root_ids.contains(&def_id.to_def_id()))
             .map(|def_id| export_body(tcx, def_id, &mut export_context))
             .collect::<Result<Vec<_>, String>>()?;
-        // eval.rs main compiler queries must enqueue actual lang_start MIR
-        // before the shared reachable-instance traversal.
         let main_queries = main_queries::export(tcx, &mut export_context, &main_query_roots)?;
-        // Canonical primitive identities for runtime array constructors.
         let mut runtime_primitives = RuntimePrimitives {
             u8: type_json(&mut export_context, tcx, tcx.types.u8)?,
             u16: type_json(&mut export_context, tcx, tcx.types.u16)?,
@@ -1459,9 +1440,6 @@ impl ExportCallbacks {
                 tcx,
                 ty::Ty::new_imm_ptr(tcx, ty::Ty::new_imm_ptr(tcx, tcx.types.u8)),
             )?,
-            // Seed the intrinsic's actual result before the finite runtime
-            // query domain is captured; late ConstValue export must not leave
-            // its &str layout without the corresponding compiler leaves.
             type_name_result_type: type_json(
                 &mut export_context,
                 tcx,
@@ -1505,7 +1483,6 @@ impl ExportCallbacks {
         let mut identity_state = IdentityDiscovery::default();
         let mut predicate_facts = Vec::new();
         let mut instances = export_reachable_instances(tcx, &mut export_context)?;
-        // Seed erased signature types before the finite runtime-query domain.
         let _ = native_signature_queries::discover(tcx, &mut export_context, &mut native_state)?;
         let _ = cast_queries::discover(tcx, &mut export_context)?;
         instances.extend(export_reachable_instances(tcx, &mut export_context)?);
@@ -1528,16 +1505,10 @@ impl ExportCallbacks {
             .collect::<Vec<_>>();
         internal_target_features.sort();
         let root_span = span_json(&mut export_context, tcx, rustc_span::DUMMY_SP);
-        // Source signatures, declarations, and evaluated allocations can expose
-        // additional concrete types or executable targets, so close them together.
         let mut runtime_catalogs = None;
         let mut catalog_foreign_symbols = HashSet::new();
         let mut selected_alloc_id_keys = allocator_world::SelectedKeyProbes::new();
         let foreign_facts = loop {
-            // Most accumulated domains are insertion-only, so cardinalities
-            // prove that their keys did not change. These identity sets can
-            // also lose members on upgrade; their exact net membership delta
-            // is tracked without cloning both complete sets.
             export_context.identity_membership_delta.clear();
             let before = [
                 export_context.instance_ids.len(),
@@ -1612,8 +1583,6 @@ impl ExportCallbacks {
         } else {
             None
         };
-        // All discovery has converged. These projections consume retained
-        // facts and borrow the completed graph without registering new keys.
         let source_cast_targets = std::mem::take(&mut export_context.cast_state.rows);
         let runtime_foreign_symbols = foreign_symbols::finish(tcx, foreign_facts);
         let runtime_caller_instances = compiler_caller_location_queries_json(tcx, &export_context)?;
@@ -1642,7 +1611,6 @@ impl ExportCallbacks {
             instances: runtime_caller_instances,
             foreign_symbols: runtime_foreign_symbols,
         };
-        // Preserve compiler query evaluation order before capturing allocator state.
         let producer = Producer {
             miri_commit: MIRI_COMMIT,
             rustc_commit: EXPECTED_RUSTC_COMMIT,
@@ -1801,8 +1769,6 @@ impl ExportCallbacks {
                     reference: None,
                 };
                 write_document(&sidecar, &sidecar_record)?;
-                // Drop the large owned snapshot tree before Miri starts using
-                // the same TyCtxt, keeping the reference peak within budget.
                 drop(document);
                 let allocation_trace = reference_allocations::enabled()?;
                 let result = match reference_entry {
@@ -1854,7 +1820,6 @@ impl Callbacks for ExportCallbacks {
         _compiler: &interface::Compiler,
         tcx: TyCtxt<'tcx>,
     ) -> Compilation {
-        // Match Miri: compiler diagnostics must stop execution before export.
         tcx.dcx().emit_stashed_diagnostics();
         tcx.dcx().abort_if_errors();
         tcx.dcx().flush_delayed();
@@ -2004,8 +1969,6 @@ fn run_as_rustc_wrapper(args: Vec<String>) -> Result<(), String> {
     };
     let rustc_version = validate_rustc_pin(rustc_path.as_os_str())?;
 
-    // Cargo asks rustc for version and target queries outside a crate build.
-    // Preserve the exact upstream response after checking the compiler pin.
     if !is_crate_compilation(rustc_args) {
         let status = Command::new(&rustc_path)
             .args(rustc_args)
@@ -2024,9 +1987,6 @@ fn run_as_rustc_wrapper(args: Vec<String>) -> Result<(), String> {
     let target_crate = flag_value(rustc_args, "--target").is_some();
     let mut rustc_args = rustc_args.to_vec();
     if !target_crate {
-        // run_cargo always supplies --target for guest crates. Host build
-        // scripts, proc macros and their dependencies execute on the host;
-        // they are compilation tools, not inputs to the Lean interpreter.
         if !has_flag(&rustc_args, "--sysroot") {
             if let Some(sysroot) = env::var_os("MIRI_HOST_SYSROOT") {
                 rustc_args.push("--sysroot".into());
@@ -2334,9 +2294,6 @@ fn write_document(path: &Path, document: &impl serde::Serialize) -> Result<(), S
     writer
         .flush()
         .map_err(|error| format!("cannot write {}: {error}", temporary.display()))?;
-    // Close the file before rename for platforms that do not allow renaming
-    // an open file. A successful flush above guarantees the complete JSON
-    // has reached the temporary file before it can replace the destination.
     drop(writer);
     fs::rename(&temporary, path)
         .map_err(|error| format!("cannot install {}: {error}", path.display()))
@@ -2380,8 +2337,6 @@ fn export_reachable_instances<'tcx>(
             ty::InstanceKind::Intrinsic(..) | ty::InstanceKind::LlvmIntrinsic(..)
         ) {
             if matches!(instance.def, ty::InstanceKind::Intrinsic(_)) {
-                // Miri checks an intrinsic call using the underlying Item ABI,
-                // even when the intrinsic has no executable fallback body.
                 let item = ty::Instance::new_raw(def_id, instance.args);
                 context.register_metadata_instance(item);
                 context.source_abi_demands.push(item);
@@ -2393,9 +2348,6 @@ fn export_reachable_instances<'tcx>(
                     if vector.is_simd() {
                         let (element, _) = fixed_simd_field(tcx, vector)?;
                         if element.is_integral() {
-                            // The source SIMD saturation helper invokes the
-                            // overflowing scalar operator, whose ImmTy::from_pair
-                            // queries the layout of this exact tuple.
                             type_json(
                                 context,
                                 tcx,
@@ -2493,7 +2445,6 @@ fn export_reachable_instances<'tcx>(
     Ok::<_, String>(records)
 }
 
-// Metadata-only references must retain identity without requesting executable MIR.
 struct IdentityFact {
     instance_id: u64,
     instance_kind: pool_instance::InstanceKind,
@@ -2570,8 +2521,6 @@ fn identity_only_instances_json<'tcx>(
 }
 
 fn ensure_untainted_mir(body: &rustc_middle::mir::Body<'_>) -> Result<(), String> {
-    // Match rustc_const_eval::interpret::InterpCx::load_mir for ordinary and
-    // promoted bodies, including MIR read only to derive call-transfer facts.
     if body.tainted_by_errors.is_some() {
         return export_failure("resolved MIR", "MIR body is tainted by compiler errors");
     }
@@ -2587,8 +2536,6 @@ fn checked_instance_mir<'tcx>(
     Ok(body)
 }
 
-// Each concrete instance owns one executable body. Normalize only its template:
-// rebinding a substituted body can capture caller parameters incorrectly.
 fn resolved_mir_body_json<'tcx>(
     tcx: TyCtxt<'tcx>,
     template: &rustc_middle::mir::Body<'tcx>,
@@ -2670,8 +2617,6 @@ fn export_body<'tcx>(
         def: body.source.instance,
         args: ty::GenericArgs::identity_for_item(tcx, def_id),
     };
-    // Instance::mono erases lifetime parameters only. Do not fabricate type or
-    // const arguments for generic roots, even when optimized MIR ignores them.
     if instance.args.has_non_region_param() {
         return unavailable_compiler_fact(
             "root requires explicit type/const instantiation; Instance::mono cannot invent arguments",
@@ -2724,8 +2669,6 @@ fn mir_body_json<'tcx>(
         }
     }
     let instance_id = context.register_metadata_instance(instance);
-    // Source shim kinds can discover compiler metadata through type_json.
-    // Keep that discovery even though the decoder does not consume the kind.
     let _ = instance_kind_json(context, tcx, body.source.instance)?;
     let result = pool_body::Body {
         instance_id,
@@ -2874,16 +2817,12 @@ fn type_json<'tcx>(
     type_json_with_normalization(context, tcx, ty, ty)
 }
 
-// Bound regions affect trait matching and TypeId, so retain source binders.
-// Normalize only the separately instantiated runtime view.
 fn type_json_with_normalization<'tcx>(
     context: &mut ExportContext<'tcx>,
     tcx: TyCtxt<'tcx>,
     ty: rustc_middle::ty::Ty<'tcx>,
     query_ty: rustc_middle::ty::Ty<'tcx>,
 ) -> Result<u64, String> {
-    // An inner signature view can still reference its enclosing binder.
-    // Its runtime normalization erases these regions without changing source types.
     let query_ty = if query_ty.has_escaping_bound_vars()
         && !query_ty.has_non_region_param()
         && !query_ty.has_infer()
@@ -2912,8 +2851,6 @@ fn unavailable_compiler_fact<T>(reason: &str) -> Result<T, String> {
     export_failure("main::unavailable_compiler_fact", reason)
 }
 
-// Query keys are exact interned input types under this explicit typing_env.
-// Symbolic caller parameters are not queried as though they were monomorphic.
 fn pattern_json<'tcx>(
     context: &mut ExportContext<'tcx>,
     tcx: TyCtxt<'tcx>,
@@ -2945,8 +2882,6 @@ fn fixed_simd_field<'tcx>(
     let [field] = def.non_enum_variant().fields.raw.as_slice() else {
         return Err(format!("expected one SIMD field: {input:?}"));
     };
-    // An exact FnSig type can still have an unevaluated SIMD array length.
-    // Query its field with the same typing environment as other ADT fields.
     let field = tcx
         .try_normalize_erasing_regions(
             ty::TypingEnv::fully_monomorphized(),
@@ -2981,8 +2916,6 @@ fn type_json_inner<'tcx>(
                     ty::Unnormalized::new_wip(query_ty),
                 )
                 .map_err(|error| format!("source type normalization failed: {error:?}"))?;
-            // rustc's project_to_ptr_in_box constructs this exact pointer for
-            // every visited Box before transmuting its pointer field.
             if normalized.is_box() {
                 let pointee = normalized.boxed_ty().expect("Box has a pointee type");
                 type_json(context, tcx, ty::Ty::new_mut_ptr(tcx, pointee))?;
@@ -3051,8 +2984,6 @@ fn type_json_inner<'tcx>(
                     rustc_hir::Movability::Static => "static",
                     rustc_hir::Movability::Movable => "movable",
                 },
-                // Auto traits use the pre-cleanup witness, not the fields left
-                // in the optimized runtime state layout below.
                 trait_fields: tcx
                     .mir_coroutine_witnesses(def)
                     .as_ref()
@@ -3672,7 +3603,6 @@ fn fn_sig_json_with_query<'tcx>(
     })
 }
 
-// Preserve queried TyAndLayout, including field-specific and uninhabited
 fn statement_json<'tcx>(
     context: &mut ExportContext<'tcx>,
     tcx: TyCtxt<'tcx>,
@@ -4289,8 +4219,6 @@ fn collect_unsize_vtable_demands<'tcx>(
         (TyKind::Adt(source_def, source_args), TyKind::Adt(target_def, target_args))
             if source_def == target_def && source_def.is_struct() =>
         {
-            // Collection follows every changed field; execution checks which
-            // nonzero-sized field actually carries the unsizing conversion.
             for field in &source_def.non_enum_variant().fields {
                 let source_field = tcx
                     .try_normalize_erasing_regions(env, field.ty(tcx, *source_args))
@@ -4311,8 +4239,6 @@ fn collect_unsize_vtable_demands<'tcx>(
         _ => {}
     }
 
-    // Array-to-slice and other non-vtable pointer metadata conversions do not
-    // request a trait vtable. Their validity remains checked by MIR execution.
     Ok(())
 }
 
@@ -4748,7 +4674,6 @@ fn register_backtrace_frame_pointer_demands<'tcx>(
     }
     context.backtrace_event_cursor = context.instance_events.len();
     if context.backtrace_demanded {
-        // Only emitted MIR frames are eligible; append each new frame once.
         context.fn_pointer_targets.extend(
             context
                 .runtime_mir_frame_instances
@@ -4936,9 +4861,6 @@ fn const_operand_json<'tcx>(
             "constant requires concrete type and const arguments",
         );
     }
-    // Match Miri's actual ECX (eval.rs:373; eval_context.rs:598) for executable
-    // resolved MIR. Raw compiler-owned auxiliary snapshots retain their own
-    // context and phase: they are not silently treated as canonical shims.
     let env = match context.constant_eval_role {
         Some(MirBodyRole::RuntimeExecutable)
             if matches!(body.phase, rustc_middle::mir::MirPhase::Runtime(_)) =>
@@ -4986,8 +4908,6 @@ fn const_value_json<'tcx>(
             ty: type_json(context, tcx, ty)?,
         },
         C::Scalar(scalar) => {
-            // Preserve Scalar::Ptr independently of the enclosing type: niche
-            // ADTs can carry provenance and must not be converted to integer bits.
             if matches!(*ty.kind(), ty::RawPtr(..) | ty::Ref(..) | ty::FnPtr(..))
                 || scalar.try_to_scalar_int().is_err()
             {
@@ -5025,8 +4945,6 @@ fn const_value_json<'tcx>(
     })
 }
 
-// These are source compiler queries, not conclusions inferred from an
-// initializer image, a Rust type spelling or the target triple.
 fn static_global_info_json(
     tcx: TyCtxt<'_>,
     def: rustc_hir::def_id::DefId,
@@ -5108,7 +5026,6 @@ fn allocation_ref<'tcx>(
             let global_info = static_global_info_json(tcx, def);
             let def_id = def_json(context, def);
             let initializer = if tcx.is_foreign_item(def) {
-                // Foreign statics have no compiler initializer; querying one ICEs.
                 None
             } else {
                 Some(allocation_memory_payload(
@@ -5151,13 +5068,6 @@ fn allocation_ref<'tcx>(
                                 E::DropInPlace { instance_id }
                             } else {
                                 let instance = ty::Instance::resolve_drop_glue(tcx, ty);
-                                // The null vtable entry is not itself invoked as a
-                                // vtable function, but dynamic drop resolves this
-                                // concrete DropGlue(None), queries its FnAbi and
-                                // enters the source shim through find_mir_or_eval_fn.
-                                // Register the same full instance/body closure as
-                                // other concrete vtable targets while preserving
-                                // the source null slot representation below.
                                 context.register_vtable_target(instance);
                                 E::DropInPlaceNull
                             }
@@ -5267,8 +5177,6 @@ fn existential_predicate_json<'tcx>(
     Ok(id)
 }
 
-// Source interpret/traits.rs::check_vtable_for_type sorts skip_binder values,
-// dedups full binders, then normalizes after late-bound-region erasure.
 fn compiler_predicate_queries_json<'tcx>(
     tcx: TyCtxt<'tcx>,
     context: &mut ExportContext<'tcx>,
@@ -5530,9 +5438,6 @@ fn compiler_caller_location_queries_json<'tcx>(
             codegen_symbol_name: None,
             symbol_name: None,
         };
-        // These compiler APIs have narrower domains than Instance itself.
-        // Virtual dispatch has no standalone codegen symbol; the runtime
-        // resolves its actual vtable target before requesting a symbol.
         if matches!(
             tcx.def_kind(instance.def_id()),
             rustc_hir::def::DefKind::Fn | rustc_hir::def::DefKind::AssocFn
@@ -5584,7 +5489,6 @@ fn compiler_frame_metadata_json(tcx: TyCtxt<'_>) -> FrameMetadata {
     }
 }
 
-// interpret/discriminant.rs and Ty::{discriminant_ty,discriminant_for_variant}.
 fn intrinsic_fallback_is_spec(tcx: TyCtxt<'_>, def: rustc_hir::def_id::DefId) -> bool {
     tcx.tool_attrs(
         def,
@@ -5799,7 +5703,6 @@ mod tainted_mir_tests {
                 for template in std::iter::once(ordinary).chain(promoted.iter()) {
                     let mut body = template.clone();
                     body.tainted_by_errors = Some(error);
-                    // A previously reserved key must not bypass the check.
                     context.bodies.reserve(BodyKey {
                         instance,
                         promoted: body.source.promoted,

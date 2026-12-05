@@ -44,7 +44,6 @@ def runTlsOnStackEmpty [PointerProvenance P] (dummySpanToken : Nat)
     tls := { before.execution.exit.tls with manager := manager } } } }
   EStateM.set resetState
   let some token := reset.onStackEmptyCallback | throw .missingCallback
-  -- Source takes the callback before invoking it, preventing recursive reentry.
   let manager := { manager with threads := manager.threads.set manager.activeThread.toNat { reset with onStackEmptyCallback := none } }
   let taken := { resetState with execution := { resetState.execution with exit := { resetState.execution.exit with
     tls := { resetState.execution.exit.tls with manager := manager } } } }

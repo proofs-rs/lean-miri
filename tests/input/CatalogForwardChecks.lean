@@ -23,8 +23,6 @@ private def unpack (result : Except String α) : IO α :=
   | .error e => throw (IO.userError e)
 
 def main : IO Unit := do
-  -- Layouts are unavailable during parsing: both catalog forms carry a
-  -- forward type reference and an explicit width for a 16-bit scalar.
   let named ← unpack <| JsonReader.run CatalogDecoder.namedConstant
     r#"{"query":{"evaluation":{"bits_unsigned":"65535","size_bytes":2,"kind":"scalar"},"instance_id":0,"type":42},"path":["libc","WORD"],"name":"WORD","typing_env":"fully_monomorphized"}"#
   unless named.typeId == 42 && named.name == "WORD" do
@@ -33,8 +31,6 @@ def main : IO Unit := do
   let typeName ← unpack <| JsonReader.run CatalogDecoder.typeName
     r#"{"bits_unsigned":"65535","size_bytes":2,"result_type":42,"kind":"scalar","typing_env":"fully_monomorphized","input_type":0}"#
   expectWord typeName.resultType typeName.value
-  -- Caller locations are now constructed from source metadata. Exercise the
-  -- same forward-value boundaries through the retained type-name catalog.
   for text in [
       r#"{"kind":"scalar","size_bytes":2,"bits_unsigned":"1","result_type":-1,"input_type":0,"typing_env":"fully_monomorphized"}"#,
       r#"{"kind":"scalar","size_bytes":2,"bits_unsigned":"1","result_type":null,"input_type":0,"typing_env":"fully_monomorphized"}"#,

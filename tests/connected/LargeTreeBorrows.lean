@@ -87,8 +87,6 @@ private def isolatedScheduler : Unit → ThreadStacks.LocalSchedulerHooks MiriMe
       processDelayedReadiness := do
         let world := (← get).machine.user.user.payload.payload
         unless world.host.readiness.delayed.isEmpty do throw unavailable
-      -- This fixture selects Miri's isolated configuration (`communicate =
-      -- false`), so the source scheduler does not communicate with host IO.
       communicate := pure false
       pollHostIoNonBlocking := throw unavailable
       unblockExpiredDeadlines := do
@@ -100,7 +98,6 @@ private def isolatedScheduler : Unit → ThreadStacks.LocalSchedulerHooks MiriMe
           | _ => false
         if timedWait || !(world.host.deadlines.entries.isEmpty) then throw unavailable
         pure none
-      -- Fixed scheduling is source-configured; this callback is unreachable.
       choose := fun _ => throw unavailable
       anyThreadBlockedOnHost := do
         let world := (← get).machine.user.user.payload.payload
@@ -226,9 +223,6 @@ private def runPrepared (prepared : Input.EvalPreparation.Prepared)
     fixedScheduling := true, trackOutdatedLoads := false, weakMemory := true
     backend := .vclocks, trackedTags := some #[], validation := .Shallow
     alignment := .Int, affinity := none, muteOutput := true, hostUsizeBits := 64 }
-  -- Use the typed bounded diagnostic tape because real source snapshots can
-  -- consume a different number of allocator choices than the older startup
-  -- fixture. Its deterministic zero-choice policy fails visibly at the cap.
   let addressChoices : ExecutionChoices.Tape := {
     inputs := #[], policy := .boundedDiagnostic 10000 4096 }
   let initial ← (Input.InitialMachine.create (Os := Os) (R := Unit) (P := Unit)

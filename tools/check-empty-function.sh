@@ -9,7 +9,6 @@ sha256sum --check examples/empty_function/SHA256SUMS
 mkdir -p scratch
 out="$(mktemp -d "${TMPDIR:-$PWD/scratch}/empty_function-check.XXXXXXXX")"
 mkdir -p "$out/source/empty_function" "$out/empty_function"
-# Freeze the dependency closure before building. Optional arguments select roots.
 python3 - "$out" "${@:-Check}" <<'PYTHON'
 from pathlib import Path
 import re,sys
@@ -32,7 +31,6 @@ for source in (out/'source/empty_function').glob('*.lean'):
 print(f'Frozen {len(ordered)} roots/dependencies: {out}',flush=True)
 PYTHON
 cp examples/empty_function/SHA256SUMS "$out/input-SHA256SUMS"
-# Track library source identity as well as example source identity.
 find Miri -name '*.lean' -print0 | sort -z | xargs -0 sha256sum > "$out/library-SHA256SUMS"
 mapfile -t library_modules < "$out/library-modules"
 flock --no-fork /tmp/lean-miri-lake-build.lock lake build "${library_modules[@]}"

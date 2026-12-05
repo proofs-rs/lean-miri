@@ -25,8 +25,6 @@ instances = [
     item for item in app["instances"]
     if item.get("kind") == "instance_mir" and "status" not in item
 ]
-# A DefId/path can have several distinct generic instantiations. Discovery
-# chooses the concrete full argument key.
 types = {item["type_id"]: item for item in app["types"]}
 def u32_argument(instance):
     args = instance.get("generic_args", [])

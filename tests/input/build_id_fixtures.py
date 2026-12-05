@@ -72,7 +72,6 @@ def main():
     table = pool(doc, "types")
     first_id = table[0]["type_id"]
     alter_type_ids(doc, {1: len(table) + 100, len(table) - 1: first_id})
-    # Both defects are present; the first noncanonical table position must fail.
     write("duplicate-and-range-first", doc)
 
     for name, value in [
@@ -128,7 +127,6 @@ def main():
     write("nested-debug-payload-skips-references", doc)
 
     doc = base()
-    # Removing an unreferenced pool is valid; retain a real catalog edge.
     doc["compiler_global_byte_queries"]["covered_allocation_ids"] = [0]
     write("valid-allocation-reference", doc)
     set_table_empty(doc, "allocations")

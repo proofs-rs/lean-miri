@@ -83,9 +83,6 @@ private def componentChecks (original : ImportDocument) : IO Unit := do
   invalidCoverage {document with bodies := document.bodies.set! 0 residual} coverage "unlowered terminator"
   invalidCoverage document {coverage with auxiliaryBodies := #[{sync with body := {residual with mir := {residual.mir with phase := .Runtime .Initial}}}, proxy]} "unlowered terminator"
   invalidCoverage document {coverage with auxiliaryBodies := #[{sync with body := {sync.body with definitionId := none}}, proxy]} "auxiliary source kind differs from body definition"
-  -- Physical layouts now come from source material; there is no selected-layout
-  -- or field-query row to forge. Check the computed tag and state through the
-  -- same provider used during execution, then reject disagreeing source material.
   let multiMaterial : SourceCoroutineLayout := ⟨#[1], #[1], #[], #[#[], #[], #[], #[0]], #[#[]], 43, .Movable, #[⟨1,false⟩]⟩
   let multiType := {ty with sourceLayout := {ty.sourceLayout with coroutine := some multiMaterial}}
   let multiDocument := {document with types := document.types.set! 0 multiType}
@@ -162,8 +159,6 @@ def main : IO Unit := do
   rejected (← must (setField valid "compiler_coroutine_coverage" unknownSourceKind)) "unknown coroutine source-kind field"
   let unknownRow ← must (setField catalog "coroutines" "[{\"unknown_witness\":0}]")
   rejected (← must (setField valid "compiler_coroutine_coverage" unknownRow)) "unknown coroutine coverage field"
-  -- Parser-only control: pooling preserves exact saved-local source metadata.
-  -- Semantic acceptance is tested separately above and by componentChecks.
   let pools ← must (JsonReader.run (do
     let pools ← readSharedPools
     JsonReader.skipValue

@@ -33,8 +33,6 @@ structure Queries where
   thinSelf : TyAndLayout TypeId → Except String (TyAndLayout TypeId)
   isX87F80 : TyAndLayout TypeId → Except String Bool
 
--- rustc_ty_utils::abi::arg_attrs_for_rust_scalar. Pointee classification is a
--- type query; scalar validity alone cannot establish reference permissions.
 def scalarAttributes (policy : Policy) (queries : Queries) (layout : TyAndLayout TypeId)
     (scalar : Scalar) (offset : Size) (isReturn : Bool) : Except String ArgAttributes := do
   let mut attrs := ArgAttributes.new

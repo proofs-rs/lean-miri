@@ -406,8 +406,6 @@ def protectInPlaceFunctionArgument [DecidableEq K] (hooks : Hooks K User)
       originalProvenance := place.mplace.ptr.provenance }
     let (provenance, changed) ← applyRetag request
     unless changed do throw (.invalidProgram "place protection did not retag")
-    -- Source tb_retag_place maps existing provenance: address-only pointers
-    -- keep None even when allocation resolution produced a new concrete tag.
     let provenance ← match place.mplace.ptr.provenance with
       | none => pure none
       | some _ => match provenance with
