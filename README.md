@@ -46,7 +46,8 @@ The execution pipeline is Rust source → exported MIR JSON → Lean interpreter
 From the repository root, `lake run interpret` builds the pinned Rust compiler,
 the MIR exporter, the Miri sysroot, and the native Lean runner, then exports
 and executes one Rust source. `rustup` and `cargo` must already be available.
-On Linux x86_64:
+On Linux x86_64 or aarch64 (the interpreted guest stays
+`x86_64-unknown-linux-gnu` on either host):
 
 ```bash
 mkdir -p scratch

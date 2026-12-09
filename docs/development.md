@@ -5,8 +5,10 @@ use `lake build Miri` as described in the [README](../README.md#build).
 
 ## Rust toolchain and reference setup
 
-The main execution and reference checks require Linux x86_64, Python 3, bash,
-flock, a C compiler and Rustup/Cargo. Install Rustup/Cargo under `.cargo/bin/`
+The main execution and reference checks require a Linux x86_64 or aarch64
+host, Python 3, bash, flock, a C compiler and Rustup/Cargo. The interpreted
+guest target remains `x86_64-unknown-linux-gnu` on every host; the toolchain
+scripts and pipeline select it explicitly. Install Rustup/Cargo under `.cargo/bin/`
 (for example, install Rustup with `CARGO_HOME="$PWD/.cargo" RUSTUP_HOME="$PWD/.rustup"`).
 Lean is pinned to `leanprover/lean4:v4.35.0` in `lean-toolchain`, Miri to
 `93c45edea8b148a6b6f05ec9384449a04217143f`, and rustc to

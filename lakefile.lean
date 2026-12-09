@@ -116,6 +116,14 @@ def pinnedRustcCommit : String := "8eb778d04094d3af4b26580cab327e0413eb1e02"
 def exporterToolchain : String := "miri-exporter-8eb778d04094"
 def toolchainInstallerVersion : String := "1.12.1"
 
+/-- The only guest target the Lean interpreter implements today. rustc defaults
+to the host triple, so non-x86_64 hosts must still export for this target. -/
+def guestTargetTriple : String := "x86_64-unknown-linux-gnu"
+
+/-- Whether a rustc argument list already selects a target. -/
+def rustcArgsHaveTarget (args : Array String) : Bool :=
+  args.any fun arg => arg == "--target" || arg.startsWith "--target="
+
 def lakeDir (root : FilePath) : FilePath :=
   root / "scratch" / "lake"
 
@@ -544,7 +552,7 @@ def buildMiriReference (root : FilePath) (stamp : FilePath) : JobM Unit := do
   let sysrootOut := miriSysroot root
   runStreaming {
     cmd := cargoMiri.toString
-    args := #["miri", "setup"]
+    args := #["miri", "setup", "--target", guestTargetTriple]
     cwd := some root
     env := env ++ #[
       ("CARGO", some wrapper.toString),
@@ -843,6 +851,8 @@ script interpret (args) do
     for defPath in parsed.roots do
       exportArgs := exportArgs.push "--root" |>.push defPath
     exportArgs := exportArgs ++ #[ "--", sourceAbs.toString, "--crate-name", crateName] ++ parsed.rustcArgs
+    unless rustcArgsHaveTarget parsed.rustcArgs do
+      exportArgs := exportArgs ++ #["--target", guestTargetTriple]
     let exportCode ← spawnInherit {
       cmd := exporterBin root |>.toString
       args := exportArgs
@@ -916,7 +926,13 @@ script «export-mir» (args) do
   let (_, exportEnv) ← sysrootEnv tools root #[
     ("MIRI_SYSROOT", some sysroot),
     ("CARGO_TARGET_DIR", some targetDir)]
-  spawnInherit { cmd := bin.toString, args := args.toArray, env := exportEnv }
+  -- rustc defaults to the host triple; pin the supported guest unless the
+  -- caller already selected a target. Every non-flag argument reaches rustc,
+  -- before or after `--`, so a scan of the full list is enough.
+  let args := args.toArray
+  let args := if rustcArgsHaveTarget args then args
+    else args ++ #["--target", guestTargetTriple]
+  spawnInherit { cmd := bin.toString, args, env := exportEnv }
 
 /-- Run an exported JSON input on the already built native runner. -/
 script run (args) do
