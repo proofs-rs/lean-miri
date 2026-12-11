@@ -38,7 +38,7 @@ def request : RetagPipeline.Request := {
 
 structure External where
   machine : MachineHooks.MachineState Unit (List String)
-  observed : Array (AccessKind × AllocRange × Bool × UInt64) := #[]
+  observed : Array (AccessKind × AllocRange × Bool × Nat) := #[]
 
 def effectHooks : RetagPipeline.Effectful.Hooks Unit External StepError := {
   dataRace := some fun core external allocId kind range => Id.run do
