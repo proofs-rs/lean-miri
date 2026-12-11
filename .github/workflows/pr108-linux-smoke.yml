@@ -1,4 +1,4 @@
-name: PR 108 baseline Cargo control
+name: PR 108 Linux merge candidate
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04]
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     env:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: ce41ca1a4d7bed6f13141efbeb62e9799789dd96
+          ref: ef466dc93018ed7666b84462f5e6057babb942a5
           persist-credentials: false
       - name: Install dependencies
         run: |
@@ -61,8 +61,24 @@ jobs:
           PY
           }
           check_dir="$(mktemp -d)"
-          build_dir="$(mktemp -d)"
+          default_dir="$(mktemp -d)"
           CARGO_TARGET_DIR="$check_dir" lake run export-mir -- --cargo --root main check --manifest-path Cargo.toml
           assert_guest_export "$check_dir"
-          CARGO_TARGET_DIR="$build_dir" lake run export-mir -- --cargo
-          assert_guest_export "$build_dir"
+          CARGO_TARGET_DIR="$default_dir" lake run export-mir -- --cargo
+          assert_guest_export "$default_dir"
+      - name: ABI layout differential
+        if: ${{ !cancelled() }}
+        run: |
+          lake build Miri
+          bash tests/abi/run_runtime_layout_differential.sh
+      - name: Interpret the README example
+        if: ${{ !cancelled() }}
+        run: |
+          mkdir -p scratch
+          cat > scratch/pr108-run.rs <<'RS'
+          fn main() {
+              assert_eq!(std::hint::black_box(1_u32) + 1, 2);
+          }
+          RS
+          lake run interpret -- scratch/pr108-run.rs 2>&1 | tee /tmp/pr108-interpret.log
+          grep -F 'run: finalized_exit code=0' /tmp/pr108-interpret.log
