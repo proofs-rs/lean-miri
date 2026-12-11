@@ -24,6 +24,9 @@ jobs:
       - name: Prepare pinned toolchains
         run: bash tools/ci/setup.sh regression
       - name: Compare effectful retag to the pinned Rust reference
-        run: bash tests/machine_hooks/run_retag_differential.sh
+        run: |
+          ELAN_HOME="$PWD/.elan" .elan/bin/lake build Miri.Interpreter.MachineHooks
+          bash tests/machine_hooks/run_retag_differential.sh
       - name: Run the full regression lane
+        if: ${{ !cancelled() }}
         run: python3 tools/ci/run.py regression
