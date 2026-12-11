@@ -1,4 +1,4 @@
-name: PR 108 Linux smoke
+name: PR 108 baseline Cargo control
 
 on:
   push:
@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, ubuntu-24.04-arm]
+        os: [ubuntu-24.04]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 90
     env:
@@ -22,7 +22,7 @@ jobs:
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
-          ref: 13dfe7d25666a0a648d0d39eb12ebab640842f0b
+          ref: ce41ca1a4d7bed6f13141efbeb62e9799789dd96
           persist-credentials: false
       - name: Install dependencies
         run: |
@@ -66,8 +66,3 @@ jobs:
           assert_guest_export "$check_dir"
           CARGO_TARGET_DIR="$build_dir" lake run export-mir -- --cargo
           assert_guest_export "$build_dir"
-      - name: ABI layout differential
-        if: ${{ !cancelled() }}
-        run: |
-          lake build Miri
-          bash tests/abi/run_runtime_layout_differential.sh
