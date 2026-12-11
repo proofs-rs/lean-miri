@@ -1,0 +1,29 @@
+name: PR 109 retag regression
+on:
+  push:
+    branches: [ci/pr109-retag-regression]
+permissions:
+  contents: read
+jobs:
+  regression:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 80
+    env:
+      LEAN_NUM_THREADS: "1"
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 9e9f5af68379c5941760da29bc7c0062a6592159
+          persist-credentials: false
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ripgrep
+      - name: Prepare pinned toolchains
+        run: bash tools/ci/setup.sh regression
+      - name: Compare effectful retag to the pinned Rust reference
+        run: bash tests/machine_hooks/run_retag_differential.sh
+      - name: Run the full regression lane
+        run: python3 tools/ci/run.py regression
