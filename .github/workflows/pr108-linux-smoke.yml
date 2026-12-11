@@ -75,10 +75,10 @@ jobs:
         if: ${{ !cancelled() }}
         run: |
           mkdir -p scratch
-          cat > scratch/pr108-run.rs <<'RS'
+          cat > scratch/pr108_run.rs <<'RS'
           fn main() {
               assert_eq!(std::hint::black_box(1_u32) + 1, 2);
           }
           RS
-          lake run interpret -- scratch/pr108-run.rs 2>&1 | tee /tmp/pr108-interpret.log
+          lake run interpret -- scratch/pr108_run.rs 2>&1 | tee /tmp/pr108-interpret.log
           grep -F 'run: finalized_exit code=0' /tmp/pr108-interpret.log
