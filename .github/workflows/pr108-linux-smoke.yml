@@ -1,0 +1,73 @@
+name: PR 108 Linux smoke
+
+on:
+  push:
+    branches: [ci/pr108-linux-smoke]
+
+permissions:
+  contents: read
+
+jobs:
+  smoke:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 90
+    env:
+      LEAN_NUM_THREADS: "2"
+      CARGO_BUILD_JOBS: "2"
+      CARGO_INCREMENTAL: "0"
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: 13dfe7d25666a0a648d0d39eb12ebab640842f0b
+          persist-credentials: false
+      - name: Install dependencies
+        run: |
+          uname -m
+          df -h .
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ripgrep
+      - name: Prepare pinned Lean, Rust compiler and guest sysroot
+        run: bash tools/ci/setup.sh replay
+      - name: Build the exporter
+        run: lake build exporter
+      - name: Check Cargo export on a no-dependency binary
+        run: |
+          test ! -e Cargo.toml
+          mkdir -p scratch/pr108-fixture
+          printf 'fn main() { std::hint::black_box(42_u32); }\n' > scratch/pr108-fixture/main.rs
+          cat > Cargo.toml <<'EOF'
+          [package]
+          name = "pr108_smoke"
+          version = "0.0.0"
+          edition = "2024"
+          [[bin]]
+          name = "pr108_smoke"
+          path = "scratch/pr108-fixture/main.rs"
+          EOF
+          trap 'rm -f Cargo.toml Cargo.lock' EXIT
+          assert_guest_export() {
+            python3 - "$1" <<'PY'
+          import json, pathlib, sys
+          files = list(pathlib.Path(sys.argv[1]).rglob("pr108_smoke-*.json"))
+          assert files, "No fresh MIR JSON for the smoke-test crate"
+          for file in files:
+              triple = json.loads(file.read_text())["producer"]["targetTriple"]
+              assert triple == "x86_64-unknown-linux-gnu", (file, triple)
+              print(file, triple)
+          PY
+          }
+          check_dir="$(mktemp -d)"
+          build_dir="$(mktemp -d)"
+          CARGO_TARGET_DIR="$check_dir" lake run export-mir -- --cargo --root main check --manifest-path Cargo.toml
+          assert_guest_export "$check_dir"
+          CARGO_TARGET_DIR="$build_dir" lake run export-mir -- --cargo
+          assert_guest_export "$build_dir"
+      - name: ABI layout differential
+        if: ${{ !cancelled() }}
+        run: |
+          lake build Miri
+          bash tests/abi/run_runtime_layout_differential.sh
