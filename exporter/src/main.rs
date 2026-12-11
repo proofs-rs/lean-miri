@@ -550,7 +550,7 @@ fn parse_args(args: impl IntoIterator<Item = String>) -> Result<Options, String>
             );
         } else if arg == "--help" || arg == "-h" {
             println!(
-                "Usage:\n  lean-miri-mir-exporter --output FILE [--oracle-output FILE] [--root DEF-PATH]... [--] RUSTC-ARG...\n  lean-miri-mir-exporter --cargo [--root DEF-PATH]... CARGO-ARGS...\n\nDirect mode exports typed MIR and stops after analysis. --root selects exact local def-paths. Concrete roots emit their reachable structural closure; generic roots emit declarations only. Without --root the executable entry is selected; libraries require explicit roots. Cargo mode exports selected primary targets and builds dependencies with MIR. Put exporter --root options before the Cargo subcommand. Set LEAN_MIRI_PREPARED_ALLOC_ID_WORLD=1 to opt into a post-export raw allocation-world snapshot. Both require the pinned rustc revision."
+                "Usage:\n  lean-miri-mir-exporter --output FILE [--oracle-output FILE] [--root DEF-PATH]... [--] RUSTC-ARG...\n  lean-miri-mir-exporter --cargo [--root DEF-PATH]... CARGO-ARGS...\n\nDirect mode exports typed MIR and stops after analysis. --root selects exact local def-paths. Concrete roots emit their reachable structural closure; generic roots emit declarations only. Without --root the executable entry is selected; libraries require explicit roots. Cargo mode exports selected primary targets with MIR and defaults to `cargo check` if no Cargo arguments are provided. Put exporter --root options before the Cargo subcommand. Set LEAN_MIRI_PREPARED_ALLOC_ID_WORLD=1 to opt into a post-export raw allocation-world snapshot. Both require the pinned rustc revision."
             );
             std::process::exit(0);
         } else if arg == "--" {
@@ -2145,7 +2145,8 @@ fn run_cargo(args: &[String]) -> Result<(), String> {
         cargo_args.remove(0);
     }
     if cargo_args.is_empty() {
-        cargo_args.push("build".into());
+        // The pinned Miri sysroot is for analysis, not native linking.
+        cargo_args.push("check".into());
     }
     let target = cargo_target(&cargo_args).unwrap_or_else(|| DEFAULT_GUEST_TARGET.into());
     if cargo_target(&cargo_args).is_none() {
