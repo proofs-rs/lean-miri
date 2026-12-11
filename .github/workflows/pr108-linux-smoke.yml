@@ -55,7 +55,7 @@ jobs:
           files = list(pathlib.Path(sys.argv[1]).rglob("pr108_smoke-*.json"))
           assert files, "No fresh MIR JSON for the smoke-test crate"
           for file in files:
-              triple = json.loads(file.read_text())["producer"]["targetTriple"]
+              triple = json.loads(file.read_text())["producer"]["target_triple"]
               assert triple == "x86_64-unknown-linux-gnu", (file, triple)
               print(file, triple)
           PY
