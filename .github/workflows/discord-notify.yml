@@ -1,0 +1,45 @@
+name: Discord notifications
+
+on:
+  push:
+    branches: [main]
+  pull_request_target:
+    types: [opened]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    env:
+      DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
+    steps:
+      - name: Send notification
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${DISCORD_WEBHOOK_URL:-}" ]; then
+            echo "::error::DISCORD_WEBHOOK_URL is not configured"
+            exit 1
+          fi
+          case "${DISCORD_WEBHOOK_URL}" in
+            https://discord.com/api/webhooks/*) ;;
+            *) echo "::error::Use a Discord incoming webhook URL"; exit 1 ;;
+          esac
+          case "$GITHUB_EVENT_NAME" in
+            pull_request_target)
+              number=$(jq -er '.number | select(type == "number")' "$GITHUB_EVENT_PATH")
+              line="New PR: $GITHUB_REPOSITORY #$number"
+              url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/pull/$number"
+              ;;
+            push)
+              line="Push to main: $GITHUB_REPOSITORY (${GITHUB_SHA:0:8})"
+              url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/commit/$GITHUB_SHA"
+              ;;
+            *) exit 0 ;;
+          esac
+          jq -cn --arg content "$line <$url>" '{content: $content, allowed_mentions: {parse: []}}' |
+            curl --fail --silent --max-time 20 -o /dev/null \
+              -H 'Content-Type: application/json' --data-binary @- "${DISCORD_WEBHOOK_URL}" ||
+            { echo "::error::Discord did not accept the notification"; exit 1; }
