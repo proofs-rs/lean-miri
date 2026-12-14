@@ -143,4 +143,4 @@ theorem empty_map_is_well_formed :
 theorem empty_positive_range_is_empty :
     RangeObjectMap.accessType (RangeObjectMap.new : RangeObjectMap Nat)
       (range 0 4) = .ok (.empty 0) := by
-  native_decide
+  cbv
