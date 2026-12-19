@@ -19,9 +19,42 @@ fn snapshot<Prov:Code>(map:&source::ProvenanceMap<Prov>)->String{
     let frags=match frags{None=>"none".into(),Some(values)=>format!("some[{}]",values.into_iter().map(|(s,i,p,b)|format!("{s}:{i}:{}:{}",p.code(),b.iter().map(|b|b.to_string()).collect::<Vec<_>>().join("."))).collect::<Vec<_>>().join(","))};
     format!("p[{ptrs}]b[{frags}]")
 }
+// Same rule as Miri #5745, exercising the pinned source's fragment operations
+// rather than only constructing a malformed fragment map by hand.
+fn check_fragment_copy<Prov:Code>(flavor:&str,mk:&impl Fn(u64)->Prov){
+    let cx=TargetDataLayout::default();
+    let offset=Size::from_bytes(8);
+    let prov=mk(1);
+    for big_endian in [false,true] {
+        let low=if big_endian {15} else {8};
+        let high=if big_endian {8} else {14};
+        let range=alloc_range(Size::from_bytes(high),Size::from_bytes(2));
+        let mut data=[0u8;16];
+        data[low]=16;
+        for mixed in [false,true] {
+            let mut src_data=data;
+            if mixed {src_data[low]=17;}
+            let mut map=source::fixture(vec![(8,prov)],None);
+            let copy=map.prepare_copy(range,&src_data,&cx);
+            map.clear(range,&data,&cx);
+            map.apply_copy(copy,range,1);
+            let read=match map.read_ptr(offset,&cx){
+                Ok(Some(p))=>p.code(),Ok(None)=>"none".into(),Err(_)=>"partial".into()
+            };
+            let expected=if mixed {
+                if Prov::OFFSET_IS_ADDR {"none".into()} else {"partial".into()}
+            } else {prov.code()};
+            assert_eq!(read,expected);
+            let merged=map.merge_bytes(&cx);
+            assert_eq!(merged,!mixed);
+            println!("fragment-copy {flavor} {big_endian} {mixed} {read} {merged}");
+        }
+    }
+}
 fn run<Prov:Code>(flavor:&str,mk:impl Fn(u64)->Prov){
     let cx=TargetDataLayout::default();
     assert_eq!(cx.pointer_size().bytes(),8);
+    check_fragment_copy(flavor,&mk);
     for scenario in 0..11u64{
         let mut ptrs=Vec::new();
         let mut frags=None;
